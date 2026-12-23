@@ -18,6 +18,13 @@ templates/remotion/public/
 *.wav
 *.mp3
 *.mp4
+!/docs/readme/orbit-wide.mp4
+!/docs/readme/orbit-tall.mp4
+!/docs/readme/frames-wide.mp4
+!/docs/readme/showcase/bridge.mp4
+!/docs/readme/showcase/biosphere.mp4
+!/docs/readme/showcase/skills.mp4
+!/docs/readme/showcase/starship.mp4
 *.mov
 *.command~
 

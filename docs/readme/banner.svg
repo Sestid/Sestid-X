@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 236" width="1200" height="236" role="img" aria-labelledby="title desc">
+  <title id="title">Sestid X</title>
+  <desc id="desc">橙色品牌标识和带播放头的多轨时间轴</desc>
+  <defs>
+    <linearGradient id="ink"><stop stop-color="#0e1017"/><stop offset="1" stop-color="#1d181a"/></linearGradient>
+    <linearGradient id="copper" x2="1" y2="1"><stop stop-color="#ff6928"/><stop offset=".53" stop-color="#ffbd75"/><stop offset="1" stop-color="#ff733b"/></linearGradient>
+    <linearGradient id="film"><stop stop-color="#763920"/><stop offset="1" stop-color="#f89350"/></linearGradient>
+    <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".95" fill="#ffcca1" opacity=".18"/></pattern>
+    <pattern id="ticks" width="96" height="18" patternUnits="userSpaceOnUse"><path d="M1 0v12m24-6v6m24-6v6m24-6v6" stroke="#a59d98"/></pattern>
+    <pattern id="pulse" width="128" height="40" patternUnits="userSpaceOnUse">
+      <path d="M2 20h124M3 16v8m5-13v18m5-23v28m5-31v34m5-26v18m5-13v8m5-6v4m5-10v16m5-19v22m5-26v30m5-22v14m5-11v8m5-7v6m5-11v16m5-21v26m5-30v34m5-26v18m5-16v14m5-12v10m5-8v6m5-10v14m5-18v22m5-19v16m5-12v8m5-6v4" stroke="#7be3c7" stroke-width="3" stroke-linecap="round"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="236" rx="22" fill="url(#ink)"/>
+  <path fill="url(#grid)" d="M512 7h665v220H512z"/>
+  <g transform="translate(64 57)">
+    <path fill="url(#copper)" d="M25 0h71L79 18H33L21 31h44L49 48H6L0 41zM71 92H0l17-18h46l12-13H31l16-17h43l6 7z"/>
+    <text x="122" y="77" fill="#fff9f1" font-family="Arial,Helvetica,sans-serif" font-size="86" font-weight="900" letter-spacing="-3">SESTID<tspan fill="#ff914d"> X</tspan></text>
+    <text x="4" y="127" fill="#e2d8cb" letter-spacing="4" font-family="monospace" font-size="18">CODEX  ×  REMOTION  ×  QWEN3-TTS</text>
+  </g>
+  <g transform="translate(605 35)">
+    <rect width="532" height="14" fill="url(#ticks)" opacity=".72"/>
+    <rect y="26" width="125" height="50" rx="7" fill="#493128"/>
+    <rect x="132" y="26" width="220" height="50" rx="7" fill="url(#film)"/>
+    <rect x="359" y="26" width="173" height="50" rx="7" fill="#513323"/>
+    <path d="M70 51 54 41v20zM252 51l-16-10v20zM454 51l-16-10v20z" fill="#fff4e7"/>
+    <path d="M8 93h87m34 0h93m32 0h55m37 0h103m30 0h44" stroke="#ffcb88" stroke-linecap="round" stroke-width="11"/>
+    <g transform="translate(0 110)">
+      <rect width="532" height="40" rx="7" fill="#193733"/>
+      <rect x="6" width="518" height="40" fill="url(#pulse)"/>
+    </g>
+    <path d="M2 164h208m9 0h190m9 0h110" stroke="#b198fa" stroke-width="5" stroke-linecap="round"/>
+    <path d="M285 6v170" stroke="#ffa35a" stroke-width="3"/>
+    <path d="M275-5h20V8l-10 10-10-10z" fill="#ffa35a"/>
+  </g>
+</svg>

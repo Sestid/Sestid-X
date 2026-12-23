@@ -1,0 +1,12 @@
+{
+  "id": "frames",
+  "text": "一段 15 秒的动画，以恒定帧率每秒 30 帧导出，一共 450 帧。同样长的动画以每秒 60 帧导出，一共 900 帧。总帧数等于时长（秒）乘以帧率。帧数翻倍不意味着时长翻倍。",
+  "platforms": [
+    "bilibili"
+  ],
+  "targetSec": 25,
+  "voice": "Serena",
+  "sound": {
+    "style": "future"
+  }
+}

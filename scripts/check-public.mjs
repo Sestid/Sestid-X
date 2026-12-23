@@ -1,4 +1,5 @@
 // Read-only preflight. Never stages, commits, fetches or pushes anything.
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
@@ -18,9 +19,37 @@ const top = new Set([
   'Dashboard.command',
   'LICENSE',
   'README.md',
+  'docs/readme/banner.svg',
   'package-lock.json',
   'package.json',
   'tsconfig.json',
+]);
+// Only these exact, reviewed demo files may be binary. A replacement needs a fresh review.
+const demoMedia = new Map([
+  ['docs/readme/choices.webp', '6c7b1f02a82bec4d77068019aaeb699a539cfffed7c4f716e91568a7361b5f91'],
+  ['docs/readme/dashboard.webp', 'a1f7b57440c1ee3ab62a4bf816c9f99fce0f0034907772d5c9962ff2b699c318'],
+  ['docs/readme/editor.webp', '7b245a944c6f3ecf861c3e3bed79ffe552e728f5513f3308746fa6b344e2e15b'],
+  ['docs/readme/export.webp', '943e5c5bfa47bf00abcf74c5b0b6801eb9f437ebdc650416d006f3a250ab2350'],
+  ['docs/readme/frames-preview.webp', 'd9a90b295ab3693194c264eed9f54ccd182f5fc2f07d26f1d00dd42a0c2ff979'],
+  ['docs/readme/frames-still.webp', 'cab9a8ee46e03dc54013334bb42596dc9a2dbc0be13eb23889ef2cf0857de188'],
+  ['docs/readme/frames-wide.mp4', 'c1896a2062a4004518d64ee7e5c99aa3e679046c4595e0098baff49d6499847c'],
+  ['docs/readme/orbit-preview.webp', '5dd580a4da15bd6a6006fed7ab262d669c38ee68f5915b8a9243856ca8be2c4f'],
+  ['docs/readme/orbit-still.webp', '9cf24410df72515ad681548d51c313b673e945d2a59a0983c27c3c0c9940d7e5'],
+  ['docs/readme/orbit-tall.mp4', '3d96aa5824c8d248bf93c298b816a814282a50120ff580a4496244c4baf43bac'],
+  ['docs/readme/orbit-wide.mp4', '529accdbd0912547a8e5f14c19b004c8affed631e9e5454cdb9f2dcab24ebfa1'],
+  // Selected channel cuts and their previews. Checksums do not establish publishing rights.
+  ['docs/readme/showcase/bridge-preview.webp', '9d12c623f0d5a6e86fedc228dcf47b849285170964f8a28eb44246abdad75cfb'],
+  ['docs/readme/showcase/bridge-still.webp', 'd259c38eedaebc382d2bd5778c0efa015fecfca6027afa4a8d32eb135c1a5e09'],
+  ['docs/readme/showcase/bridge.mp4', '63248ead9810175b26861df6f81bd3c0b2aeebfa40539f8e6b8dadca4c3c7599'],
+  ['docs/readme/showcase/biosphere-preview.webp', 'd6d5611e5b155449fb060737867e170d65ca0119017939bea89ae032faa1a9ab'],
+  ['docs/readme/showcase/biosphere-still.webp', '3a78f97343cb2154333ac44c951704580da0a305c1e9f3550d8d516b64c42632'],
+  ['docs/readme/showcase/biosphere.mp4', '6cefe3d2b84aa4e697127c771d381ea16e7c4ba9a62407d375d4eedbc1db2fc7'],
+  ['docs/readme/showcase/skills-preview.webp', '714900847824144f659199337751dadc36e81d65a472de2e26436484c3a8f6d6'],
+  ['docs/readme/showcase/skills-still.webp', '308346cdc6e9808c9e70922d64821c206375c39096c6644e7ae449d98bd84e89'],
+  ['docs/readme/showcase/skills.mp4', 'ecdaed76d2ade6bcb46987671f8b52ff142e53c08d72d893dc2bd1412c0cdfad'],
+  ['docs/readme/showcase/starship-preview.webp', '459b3ea0639312a9539074b7fe052864337dcc61ae25840a26276ac7e558b2cf'],
+  ['docs/readme/showcase/starship-still.webp', 'acddb23bb641ff07ee3bcb45e137e83c848c7d0def9ba9c05bdb07f1ee37a8ec'],
+  ['docs/readme/showcase/starship.mp4', '35827421b478e221836c91a4fc4fa3d321774a37b56867d54ba4abb8046f2661'],
 ]);
 const include = [
   /^src\/[\w/-]+\.tsx?$/,
@@ -32,7 +61,7 @@ const include = [
   /^docs\/(?:07-local-narration|08-sound|maintenance)\.md$/,
 ];
 export function publicPath(path) {
-  return top.has(path) || include.some((pattern) => pattern.test(path));
+  return top.has(path) || demoMedia.has(path) || include.some((pattern) => pattern.test(path));
 }
 export function safeText(bytes) {
   if (bytes.includes(0)) return false;
@@ -40,6 +69,10 @@ export function safeText(bytes) {
   return !/(?:\/(?:Users|home|private\/var\/folders)\/[^/\s]+\/|-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|\b(?:github_pat_|gh[pousr]_|sk-)[\w-]{20,}|\b(?:SPEECH_KEY|OPENAI_API_KEY|GITHUB_TOKEN)\s*=\s*["']?[\w-]{12,})/.test(
     body,
   );
+}
+export function publicContent(path, bytes) {
+  const expected = demoMedia.get(path);
+  return expected ? createHash('sha256').update(bytes).digest('hex') === expected : safeText(bytes);
 }
 function run() {
   if (git('rev-parse', '--show-toplevel').toString().trim() !== root)
@@ -51,10 +84,12 @@ function run() {
       blocked.add(path);
       return;
     }
-    if (oid && verified.has(oid)) return;
+    // The same blob may also appear at another path with a different policy.
+    const key = oid && (demoMedia.has(path) ? path + ':' + oid : oid);
+    if (key && verified.has(key)) return;
     const bytes = oid ? git('cat-file', 'blob', oid) : readFileSync(join(root, path));
-    if (!safeText(bytes)) blocked.add(path);
-    if (oid) verified.add(oid);
+    if (!publicContent(path, bytes)) blocked.add(path);
+    if (key) verified.add(key);
   }
   function objects(rows) {
     for (const row of rows) {
