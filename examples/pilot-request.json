@@ -3,5 +3,11 @@
   "text": "2022 年 NASA 用探测器撞击绕另一颗小行星转动的卫星。这两颗天体都不威胁地球。\n实验测试能否通过撞击改变轨道。\n早期结果显示，原先约 11 小时 55 分钟的周期缩短了大约 32 分钟。",
   "targetSec": 15,
   "rate": 125,
-  "fixedSec": 15
+  "fixedSec": 15,
+  "sound": {
+    "voiceVolume": 0.84,
+    "musicVolume": 0.34,
+    "sfxVolume": 0.2,
+    "outroVolume": 0.82
+  }
 }
