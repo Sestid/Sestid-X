@@ -16,15 +16,18 @@
     "pilot": "node src/pilot.ts",
     "setup:qwen": "sh scripts/setup-qwen.sh",
     "audition": "node src/cli.ts audition",
-    "demo": "node src/cli.ts demo"
+    "demo": "node src/cli.ts demo",
+    "editor": "node src/editor.ts"
   },
   "dependencies": {
     "@mozilla/readability": "0.6.0",
     "@remotion/bundler": "4.0.551",
     "@remotion/cli": "4.0.551",
     "@remotion/media": "4.0.551",
+    "@remotion/player": "4.0.551",
     "@remotion/renderer": "4.0.551",
     "@remotion/zod-types": "4.0.551",
+    "esbuild": "0.28.1",
     "ipaddr.js": "2.4.0",
     "jsdom": "26.1.0",
     "react": "19.2.6",
@@ -36,6 +39,7 @@
     "@types/jsdom": "^27",
     "@types/node": "^24",
     "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
     "prettier": "3.9.8",
     "typescript": "5.9.3"
   },

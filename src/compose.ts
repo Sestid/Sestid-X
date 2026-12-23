@@ -27,7 +27,10 @@ export type Props = Record<string, string | number | boolean>;
 export type Registry = Record<string, Props>;
 
 // Parse literals without executing an edited project.
-export function savedProps(src: string): Registry {
+export function savedProps(
+  src: string,
+  locate?: (target: string, key: string, start: number, end: number) => void,
+): Registry {
   const result: Registry = {};
   const file = ts.createSourceFile(
     'Root.tsx',
@@ -40,6 +43,7 @@ export function savedProps(src: string): Registry {
     if (ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) {
       let id = '',
         props: Props = {};
+      const ranges = new Map<string, ts.Expression>();
       for (const a of n.attributes.properties) {
         if (!ts.isJsxAttribute(a) || !a.initializer) continue;
         const v = a.initializer;
@@ -58,6 +62,8 @@ export function savedProps(src: string): Registry {
           // Studio persists enum controls as a literal with a const assertion.
           const value =
             ts.isAsExpression(raw) && raw.type.getText() === 'const' ? raw.expression : raw;
+          if (locate && ranges.has(k)) throw Error('属性重复 ' + k);
+          ranges.set(k, value);
           if (ts.isStringLiteralLike(value)) props[k] = value.text;
           else if (/^-?\d+(?:\.\d+)?$/.test(value.getText())) props[k] = Number(value.getText());
           else if (['true', 'false'].includes(value.getText()))
@@ -65,7 +71,11 @@ export function savedProps(src: string): Registry {
           else throw Error('无法安全读取编辑值 ' + k);
         }
       }
-      if (id) result[id] = props;
+      if (id) {
+        if (locate && Object.hasOwn(result, id)) throw Error('合成重复 ' + id);
+        for (const [key, value] of ranges) locate?.(id, key, value.getStart(file), value.getEnd());
+        result[id] = props;
+      }
     }
     ts.forEachChild(n, visit);
   }

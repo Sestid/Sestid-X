@@ -35,7 +35,7 @@ import { writeArticleFiles } from './article-files.ts';
 import { compose, savedProps, targets } from './compose.ts';
 import { requestedTargets, social, qa, inspectMedia } from './delivery.ts';
 import { designSound, exportStems, validateSettings, audioLevels } from './sound.ts';
-import { output, render } from './render.ts';
+import { output, render, type ReportRender } from './render.ts';
 import { selected, assetName, type Asset } from './media.ts';
 
 const sum = (v: unknown) => hash(JSON.stringify(v));
@@ -73,7 +73,7 @@ export function status(id: string) {
   return m;
 }
 // A single cut is a working proof. It never advances the complete delivery.
-export async function exportOne(id: string, target: string) {
+export async function exportOne(id: string, target: string, report?: ReportRender) {
   if (!targets.includes(target)) throw Error('未知合成，请选择 ' + targets.join(' / '));
   const dir = base(id),
     work = join(dir, 'work'),
@@ -90,7 +90,8 @@ export async function exportOne(id: string, target: string) {
     before = fingerprint(project);
   copyTree(project, frozen);
   if (before !== fingerprint(frozen)) throw Error('编辑中，请保存后重试');
-  await render(frozen, proof, [target]);
+  await render(frozen, proof, [target], false, undefined, report);
+  report?.({ stage: 'check' });
   const timeline = json(join(frozen, 'src/film.json'));
   const media = inspectMedia(join(proof, output(target)), target, timeline);
   if (!target.startsWith('Cover') && timeline.sound)
@@ -125,7 +126,7 @@ function state(id: string, data: Record<string, unknown>) {
   write(file, m);
   return m;
 }
-export async function locked<T>(id: string, action: () => Promise<T>) {
+export async function locked<T>(id: string, action: () => Promise<T>, recordFailure = true) {
   const path = join(mkdir(base(id)), '.lock');
   if (exists(path)) {
     const pid = Number(read(path));
@@ -143,7 +144,7 @@ export async function locked<T>(id: string, action: () => Promise<T>) {
     return await action();
   } catch (err: any) {
     const message = String(err.message).split('\n').slice(0, 7).join('\n').slice(0, 500);
-    state(id, { state: 'blocked', error: message });
+    if (recordFailure) state(id, { state: 'blocked', error: message });
     throw err;
   } finally {
     fs.unlinkSync(path);
@@ -352,7 +353,12 @@ ${docs.map((x) => '- ' + link(x, x)).join('\n')}
 }
 export async function resume(
   id: string,
-  options: { preview?: boolean; exportOnly?: boolean; restore?: string } = {},
+  options: {
+    preview?: boolean;
+    exportOnly?: boolean;
+    restore?: string;
+    report?: ReportRender;
+  } = {},
 ) {
   const dir = base(id),
     work = join(dir, 'work'),
@@ -675,13 +681,21 @@ export async function resume(
       reused.push(name);
     } else todo.push(name);
   }
-  await render(frozen, out, todo, false, (name) => {
-    const file = join(out, output(name)),
-      cached = join(cache, keys[name]);
-    const result = inspectMedia(file, name, audio);
-    fs.copyFileSync(file, cached);
-    write(cached + '.json', result);
-  });
+  await render(
+    frozen,
+    out,
+    todo,
+    false,
+    (name) => {
+      const file = join(out, output(name)),
+        cached = join(cache, keys[name]);
+      const result = inspectMedia(file, name, audio);
+      fs.copyFileSync(file, cached);
+      write(cached + '.json', result);
+    },
+    options.report,
+  );
+  options.report?.({ stage: 'check' });
   if (hasSound)
     for (const target of ids.filter((x) => !x.startsWith('Cover'))) {
       exportStems(

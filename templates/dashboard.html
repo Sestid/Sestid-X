@@ -1183,7 +1183,7 @@
         ].filter(Boolean);
         const stage = revision && !hasVideo ? '预览' : p.status;
         $('#content').innerHTML =
-          `<header class="between pageTitle"><div><h1>${h(revision?.title || p.title)}</h1><div class="meta"><span class="tag ${stage.startsWith('待') ? 'wait' : ''}"><i class="dot"></i>${h(stage)}</span>${info.map((x) => `<span>${h(x)}</span>`).join('')}</div></div><div class="actions"><a class="btn" target="_blank" rel="noopener" href="${h(p.folder)}">${icon('folder')}项目目录</a>${hasVideo ? `<a class="btn primary" download id="download">${icon('down')}下载成片</a>` : ''}</div></header>
+          `<header class="between pageTitle"><div><h1>${h(revision?.title || p.title)}</h1><div class="meta"><span class="tag ${stage.startsWith('待') ? 'wait' : ''}"><i class="dot"></i>${h(stage)}</span>${info.map((x) => `<span>${h(x)}</span>`).join('')}</div></div><div class="actions">${p.studio && (!revision || revision.key === p.active) ? `<a class="btn" id="editProject" target="_blank" rel="noopener noreferrer" href="http://127.0.0.1:3698/?job=${encodeURIComponent(p.id)}" title="编辑当前工作稿，需双击 Dashboard.command 或启动 npm run editor">编辑视频</a>` : ''}<a class="btn" target="_blank" rel="noopener" href="${h(p.folder)}">${icon('folder')}项目目录</a>${hasVideo ? `<a class="btn primary" download id="download">${icon('down')}下载成片</a>` : ''}</div></header>
  ${stage === '待处理' || stage === '待检查' ? '<p class="notice">当前任务需要检查。下方列出已有结果，可能不包含最近的修改。</p>' : ''}
  <div class="workspace"><section><div id="preview"></div><div id="covers"></div></section><section class="panel"><nav class="tabs" id="tabs"></nav><div class="panelBody" id="details"></div></section></div>`;
         if (hasVideo) drawVideo();

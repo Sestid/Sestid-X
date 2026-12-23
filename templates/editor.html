@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sestid X · 视频编辑器</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --panel: #18191e;
+        --border: #303138;
+        --mute: #a3a6b2;
+        --orange: #ffa467;
+        --ink: #f4f4f6;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          'PingFang SC',
+          sans-serif;
+        color: var(--ink);
+        background: #101115;
+      }
+      body,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        border-radius: 7px;
+      }
+      button,
+      select,
+      input[type='checkbox'],
+      input[type='range'],
+      input[type='color'] {
+        cursor: pointer;
+      }
+      button,
+      select {
+        background: transparent;
+      }
+      button,
+      .logo,
+      .actions,
+      .group,
+      .play,
+      .coverOptions,
+      .color {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+      }
+      button {
+        padding: 8px 11px;
+        white-space: nowrap;
+        transition: background 0.15s;
+      }
+      button:disabled {
+        opacity: 0.36;
+        cursor: default;
+      }
+      button:hover:not(:disabled),
+      .on {
+        background: #303139;
+      }
+      button:focus-visible,
+      input:focus,
+      select:focus-visible,
+      textarea:focus {
+        outline: 1px solid var(--orange);
+      }
+      main {
+        display: grid;
+        height: 100dvh;
+        min-width: 880px;
+        min-height: 610px;
+        grid-template-columns: clamp(218px, 20vw, 310px) 1fr clamp(264px, 22vw, 332px);
+        grid-template-rows: 62px minmax(0, 1fr) auto;
+        gap: 1px;
+        background: var(--border);
+      }
+      header,
+      aside,
+      .timeline,
+      dialog {
+        background: var(--panel);
+      }
+      header,
+      h2,
+      h3,
+      nav,
+      footer,
+      .line,
+      .range span {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header {
+        grid-column: 1/-1;
+        padding: 0 20px;
+        gap: 12px;
+      }
+      .logo {
+        font-size: 17px;
+        letter-spacing: 1px;
+        font-weight: 800;
+        gap: 4px;
+        padding-right: 19px;
+        border-right: 1px solid var(--border);
+      }
+      .logo svg {
+        margin-right: 6px;
+      }
+      .logo em {
+        font-style: normal;
+        color: var(--orange);
+      }
+      .picker {
+        position: relative;
+        min-width: 0;
+        width: clamp(228px, 28vw, 385px);
+        z-index: 12;
+      }
+      .picker svg,
+      .exportDialog svg,
+      .exportNotice svg {
+        flex: none;
+      }
+      .projectTrigger {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 10px 12px;
+        gap: 11px;
+        background: #222329;
+        border: 1px solid #383940;
+        border-radius: 9px;
+      }
+      .projectTrigger b,
+      .jobText b,
+      .jobText small {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .projectTrigger b,
+      .jobText b {
+        font-weight: 550;
+      }
+      .projectTrigger svg:first-child {
+        color: var(--orange);
+      }
+      .projectTrigger svg:last-child {
+        margin-left: auto;
+        width: 15px;
+        color: #b0b0b9;
+        transition: transform 0.15s;
+      }
+      .projectTrigger[aria-expanded='true'] {
+        border-color: #b57447;
+        background: #302820;
+      }
+      .projectTrigger[aria-expanded='true'] svg:last-child {
+        transform: rotate(180deg);
+      }
+      .projectMenu,
+      .exportDialog,
+      .exportNotice {
+        background: #1d1e24;
+        border: 1px solid #404149;
+        box-shadow:
+          0 18px 56px #0009,
+          0 4px 15px #0004;
+      }
+      .projectMenu {
+        position: absolute;
+        top: calc(100% + 9px);
+        left: 0;
+        width: clamp(365px, 32vw, 444px);
+        padding: 12px 6px 0;
+        border-radius: 14px;
+        text-align: left;
+      }
+      .projectSearch,
+      .menuHints,
+      .menuMeta,
+      .exportJob,
+      .taskLine,
+      .meterLabel,
+      .steps,
+      .steps span,
+      .taskLine time,
+      .exportNotice,
+      .downloadResult {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .projectSearch {
+        background: #121318;
+        border: 1px solid #45464d;
+        border-radius: 8px;
+        margin: 0 6px;
+        padding: 0 10px;
+        color: #a8a9b5;
+        height: 39px;
+      }
+      .projectSearch:focus-within {
+        border-color: #d48a59;
+        box-shadow: 0 0 0 2px #ffa46713;
+      }
+      .projectSearch input {
+        background: transparent;
+        min-width: 0;
+        flex: 1;
+        outline: 0;
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .projectSearch input::placeholder {
+        color: #9496a1;
+      }
+      .projectSearch button,
+      .exportNotice button,
+      .exportDialog h2 button {
+        padding: 5px;
+        color: var(--mute);
+      }
+      .menuMeta {
+        padding: 14px 10px 7px;
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .menuMeta span {
+        font:
+          11px ui-monospace,
+          monospace;
+        border-radius: 5px;
+        padding: 1px 5px;
+        background: #32333b;
+      }
+      .jobList {
+        max-height: min(408px, 100dvh - 234px);
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #484950 transparent;
+        overscroll-behavior: contain;
+      }
+      .jobList button {
+        width: 100%;
+        padding: 8px 10px;
+        justify-content: flex-start;
+        gap: 12px;
+        min-height: 60px;
+        border: 1px solid transparent;
+        text-align: left;
+      }
+      .jobList button[aria-selected='true'] {
+        color: #ffb980;
+        background: #382b24;
+      }
+      .jobList .pointed {
+        background: #2c2d34;
+        border-color: #494b55;
+      }
+      .jobList button[aria-selected='true'].pointed,
+      .jobList button[aria-selected='true']:hover {
+        border-color: #8f5a35;
+        background: #402f24;
+      }
+      .jobText {
+        min-width: 0;
+        flex: 1;
+        text-align: left;
+      }
+      .jobText small {
+        font:
+          12px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        margin-top: 5px;
+        color: #a5a6b1;
+      }
+      .projectThumb {
+        flex: none;
+        border-radius: 5px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        width: 73px;
+        aspect-ratio: 16/9;
+        background: #14151a;
+        color: #9b9da9;
+        outline: 1px solid #ffffff12;
+        outline-offset: -1px;
+      }
+      .projectThumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .menuHints {
+        padding: 10px 9px;
+        margin-top: 6px;
+        color: #a0a2ae;
+        border-top: 1px solid #34353e;
+        font-size: 11px;
+        gap: 5px;
+      }
+      .menuHints kbd {
+        color: #c7c9d1;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: #292a32;
+        border: 1px solid #42434c;
+        font:
+          11px/1.3 ui-monospace,
+          monospace;
+      }
+      .menuHints kbd:nth-child(n + 3) {
+        margin-left: 9px;
+      }
+      .noJobs {
+        color: var(--mute);
+        padding: 36px 10px;
+        text-align: center;
+      }
+      .status {
+        margin-left: auto;
+        font-size: 12px;
+        color: var(--mute);
+        white-space: nowrap;
+      }
+      .actions {
+        gap: 0;
+      }
+      .outline {
+        border: 1px solid #41434a;
+      }
+      .primary {
+        font-weight: 650;
+        background: var(--orange);
+        color: #23170d;
+        padding: 9px 17px;
+      }
+      .primary:hover:not(:disabled) {
+        background: #ffb47e;
+      }
+      aside,
+      .center {
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      h2 {
+        font-size: 15px;
+        padding: 19px 18px 15px;
+        letter-spacing: 0.4px;
+      }
+      small,
+      time {
+        font:
+          12px ui-monospace,
+          monospace;
+        color: var(--mute);
+      }
+      h2 small {
+        font-size: 12px;
+        background: #292a31;
+        border-radius: 5px;
+        padding: 3px 7px;
+      }
+      .list,
+      fieldset {
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #474850 transparent;
+      }
+      .list {
+        padding: 0 10px 12px;
+      }
+      .list button {
+        width: 100%;
+        display: block;
+        text-align: left;
+        padding: 13px 12px;
+        margin-bottom: 4px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+      }
+      .list div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .list b,
+      .list span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .list b {
+        font-weight: 550;
+        flex: 1;
+      }
+      .list span {
+        font-size: 12px;
+        color: var(--mute);
+        margin-top: 7px;
+      }
+      .list .active,
+      .list .active:hover:not(:disabled) {
+        background: #382920;
+        border-color: #835234;
+      }
+      .active b,
+      .active small,
+      .active time {
+        color: var(--orange);
+      }
+      .center {
+        background: #101115;
+      }
+      .center nav {
+        padding: 12px 18px;
+      }
+      .group {
+        background: #1b1c22;
+        border: 1px solid #2c2d34;
+        border-radius: 9px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .group button,
+      .coverOptions button {
+        font-size: 13px;
+        color: var(--mute);
+        padding: 6px 11px;
+      }
+      .group .on,
+      .coverOptions .on {
+        color: var(--ink);
+        background: #393a42;
+      }
+      .stage {
+        min-height: 0;
+        flex: 1;
+        display: grid;
+        place-items: center;
+        container-type: size;
+        background: radial-gradient(#27282f 0.75px, transparent 0.85px) center/16px 16px;
+      }
+      .canvas {
+        background: #090a0d;
+        box-shadow: 0 8px 28px #0005;
+        overflow: hidden;
+        outline: 1px solid #35353c;
+      }
+      footer {
+        padding: 10px 16px;
+        height: 58px;
+        position: relative;
+        font-size: 13px;
+      }
+      footer time {
+        color: #ddd;
+      }
+      .play {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .round {
+        border-radius: 50%;
+        background: #f3f4f7;
+        color: #111;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+      }
+      .round:hover:not(:disabled) {
+        background: var(--orange);
+      }
+      .right nav {
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border);
+      }
+      .right nav button {
+        flex: 1;
+        color: var(--mute);
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        padding-bottom: 11px;
+      }
+      .right .selected {
+        border-color: var(--orange);
+        color: var(--orange);
+      }
+      fieldset {
+        border: 0;
+        padding: 18px;
+        margin: 0;
+        min-width: 0;
+      }
+      h3 {
+        font-size: 13px;
+        margin: 4px 0 12px;
+      }
+      p {
+        color: var(--mute);
+        line-height: 1.7;
+        font-size: 13px;
+      }
+      .script {
+        background: #222329;
+        padding: 12px;
+        border-radius: 7px;
+        margin-bottom: 20px;
+        color: #c5c7d0;
+      }
+      .field,
+      .range,
+      .line {
+        color: #bec0ca;
+        font-size: 13px;
+        margin-bottom: 18px;
+      }
+      .field,
+      .range {
+        display: block;
+      }
+      .field input,
+      .field textarea,
+      .field select {
+        display: block;
+        margin-top: 8px;
+        width: 100%;
+        background: #101115;
+        border: 1px solid #373840;
+        padding: 9px 10px;
+        color: var(--ink);
+        font-size: 14px;
+        resize: vertical;
+      }
+      .field textarea {
+        line-height: 1.55;
+      }
+      .line input[type='checkbox'] {
+        appearance: none;
+        border-radius: 12px;
+        width: 34px;
+        height: 19px;
+        background: #494a52;
+        padding: 3px;
+        margin: 0;
+      }
+      .line input[type='checkbox']:before {
+        display: block;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: white;
+        content: '';
+      }
+      .line input:checked {
+        background: #f49355;
+      }
+      .line input:checked:before {
+        transform: translateX(15px);
+      }
+      .color {
+        font: 12px monospace;
+        padding: 4px 7px;
+        border: 1px solid #41424a;
+        border-radius: 6px;
+      }
+      .color input {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        background: none;
+      }
+      .range b {
+        font: 12px monospace;
+        color: var(--ink);
+      }
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--orange);
+        margin: 9px 0 0;
+        height: 10px;
+        display: block;
+      }
+      .timeline {
+        grid-column: 1/-1;
+        min-width: 0;
+      }
+      .timelineCovers {
+        height: 100px;
+      }
+      .editTracks {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        user-select: none;
+        font-size: 12px;
+      }
+      .dragHeight {
+        position: absolute;
+        inset: -3px 0 auto;
+        height: 10px;
+        cursor: ns-resize;
+        touch-action: none;
+        z-index: 6;
+      }
+      .dragHeight:before {
+        content: '';
+        display: block;
+        width: 48px;
+        height: 3px;
+        border-radius: 3px;
+        background: #51525b;
+        margin: 3px auto;
+      }
+      .dragHeight:hover:before {
+        background: var(--orange);
+      }
+      .trackTools,
+      .trackZoom,
+      .laneLabel {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .trackTools {
+        flex: 0 0 40px;
+        padding: 0 12px 0 16px;
+        color: var(--mute);
+        border-bottom: 1px solid var(--border);
+      }
+      .trackTools b {
+        color: var(--ink);
+        margin-right: 12px;
+        font-size: 13px;
+      }
+      .trackTools time,
+      .trackTools span,
+      .ruler,
+      .railCorner {
+        font:
+          12px ui-monospace,
+          monospace;
+      }
+      .trackTools time {
+        color: var(--orange);
+      }
+      .trackZoom {
+        margin-left: auto;
+        gap: 5px;
+      }
+      .trackZoom input[type='range'] {
+        width: 110px;
+        margin: 0;
+        height: 12px;
+      }
+      .trackZoom button,
+      .laneLabel button {
+        padding: 5px;
+        border-radius: 5px;
+        color: #c8cad3;
+      }
+      .trackZoom button:nth-last-child(2) {
+        padding-inline: 10px;
+        background: #2b2c34;
+        margin-inline: 4px;
+      }
+      .trackViewport {
+        flex: 1;
+        min-width: 0;
+        overflow: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #50525c #15161c;
+        overscroll-behavior: contain;
+      }
+      .railSheet {
+        display: grid;
+        position: relative;
+        align-content: start;
+        grid-auto-rows: 32px;
+        grid-template-rows: 26px;
+        touch-action: none;
+        cursor: crosshair;
+        isolation: isolate;
+      }
+      .lane {
+        display: contents;
+      }
+      .lane-shots {
+        --tone: #84baff;
+      }
+      .lane-media {
+        --tone: #5dcfde;
+      }
+      .lane-captions {
+        --tone: #f2ce7c;
+      }
+      .lane-voice {
+        --tone: #60d8b2;
+      }
+      .lane-music {
+        --tone: #b39bff;
+      }
+      .lane-effects {
+        --tone: #f28db1;
+      }
+      .lane-outro {
+        --tone: #ffab78;
+      }
+      .laneLabel {
+        position: sticky;
+        white-space: nowrap;
+        left: 0;
+        z-index: 3;
+        padding: 0 7px 0 15px;
+        background: var(--panel);
+        border-right: 1px solid #35373f;
+        cursor: default;
+        color: #dadbe4;
+        gap: 6px;
+      }
+      .laneLabel > svg {
+        color: var(--tone);
+      }
+      .laneLabel button {
+        margin-left: auto;
+        padding: 4px;
+        color: var(--mute);
+      }
+      .laneLabel button:hover,
+      .laneLabel button[aria-pressed='false'] {
+        color: var(--orange);
+      }
+      .railCorner,
+      .ruler {
+        position: sticky;
+        top: 0;
+        color: var(--mute);
+        font-size: 11px;
+        background: var(--panel);
+      }
+      .railCorner {
+        z-index: 4;
+      }
+      .ruler {
+        overflow: hidden;
+        z-index: 1;
+      }
+      .ruler:focus-visible {
+        outline: 1px solid var(--orange);
+        outline-offset: -1px;
+      }
+      .timeMarks {
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(to right, #555963 1px, transparent 1px);
+        background-position: 0 21px;
+        background-repeat: repeat-x;
+      }
+      .timeMarks span {
+        position: absolute;
+        top: 4px;
+        white-space: nowrap;
+        padding-left: 5px;
+        border-left: 1px solid #646772;
+        height: 100%;
+      }
+      .laneBody {
+        position: relative;
+        min-width: 0;
+        overflow: hidden;
+        margin: 2px 0;
+        background: #212229;
+        border-radius: 4px;
+      }
+      .railClip {
+        position: absolute;
+        top: 0;
+        height: 100%;
+        min-width: 1px;
+        overflow: hidden;
+        padding: 0;
+        justify-content: flex-start;
+        gap: 0;
+        border-radius: 4px;
+        background: color-mix(in srgb, var(--tone) 24%, #13161f);
+        color: color-mix(in srgb, var(--tone) 55%, white);
+        box-shadow: inset -2px 0 var(--panel);
+        outline-offset: -2px;
+        cursor: crosshair;
+        font-size: 12px;
+      }
+      .railClip span {
+        padding: 0 7px;
+        text-overflow: ellipsis;
+        overflow: hidden;
+      }
+      .railClip img {
+        height: 100%;
+        width: 38px;
+        object-fit: cover;
+        flex-shrink: 0;
+      }
+      .audioRegion {
+        position: absolute;
+        inset-block: 0;
+        pointer-events: none;
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 14%, #15161d);
+      }
+      .wave {
+        width: 100%;
+        height: 100%;
+        display: block;
+        opacity: 0.84;
+      }
+      .audioRegion ~ .railClip {
+        background: transparent;
+        box-shadow: none;
+      }
+      .audioRegion ~ .railClip span {
+        background: #14151cbc;
+        border-radius: 3px;
+        margin-left: 5px;
+        padding: 1px 5px;
+        font-size: 11px;
+      }
+      .lane-effects .railClip {
+        border-left: 2px solid var(--tone);
+        border-radius: 2px;
+        background: #ed77ae22;
+      }
+      .lane-effects .railClip span {
+        visibility: hidden;
+      }
+      .lane-effects .railClip:hover span {
+        visibility: visible;
+      }
+      .railClip.clipMuted,
+      .isOff .laneBody {
+        opacity: 0.42;
+      }
+      .laneBody .activeClip {
+        box-shadow: inset 0 0 0 1px var(--tone);
+      }
+      .railClip:hover:not(:disabled),
+      .railClip:focus-visible {
+        background: color-mix(in srgb, var(--tone) 40%, #191c2966);
+        box-shadow: inset 0 0 0 1px var(--tone);
+      }
+      .needleLayer {
+        position: absolute;
+        inset: 0 0 0 auto;
+        pointer-events: none;
+        z-index: 2;
+        overflow: hidden;
+      }
+      .needle {
+        position: absolute;
+        inset-block: 0;
+        width: 2px;
+        background: var(--orange);
+        box-shadow: 0 0 4px #1a1512;
+      }
+      .needle:before {
+        content: '';
+        display: block;
+        width: 12px;
+        height: 12px;
+        background: var(--orange);
+        transform: translateX(-5px);
+        clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+      }
+      .coverOptions {
+        height: 100%;
+      }
+      .message {
+        position: fixed;
+        bottom: 126px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 60vw;
+        background: #292a31;
+        border-radius: 10px;
+        padding: 8px 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        box-shadow: 0 6px 24px #0005;
+        overflow-wrap: anywhere;
+      }
+      .message a {
+        color: var(--orange);
+        white-space: nowrap;
+      }
+      .problem {
+        color: #ffb4aa;
+      }
+      .exportDialog {
+        padding: 24px;
+        width: 440px;
+        max-width: 94vw;
+        border-radius: 18px;
+        color: var(--ink);
+      }
+      .exportDialog::backdrop {
+        background: #07080bb0;
+        backdrop-filter: blur(5px);
+      }
+      .exportDialog h2 {
+        font-size: 18px;
+        padding: 0 0 16px;
+      }
+      .exportDialog h2 button {
+        background: #2b2c33;
+      }
+      .exportDialog p {
+        font-size: 12px;
+        margin-top: 16px;
+        overflow-wrap: anywhere;
+      }
+      .exportJob {
+        padding: 0 0 18px;
+        border-bottom: 1px solid #383942;
+        margin-bottom: 18px;
+        gap: 14px;
+      }
+      .exportJob .projectThumb {
+        width: 92px;
+        border-radius: 7px;
+      }
+      .exportJob .jobText b {
+        font-size: 15px;
+      }
+      .exportChoice {
+        width: 100%;
+        background: #25262d;
+        border: 1px solid #3c3d46;
+        border-radius: 11px;
+        gap: 12px;
+        padding: 15px 12px;
+        margin-top: 10px;
+      }
+      .exportChoice:hover:not(:disabled) {
+        background: #352b25;
+        border-color: #ab6c41;
+      }
+      .exportChoice > svg {
+        color: var(--mute);
+      }
+      .choiceIcon,
+      .resultMark {
+        display: grid;
+        place-items: center;
+        flex: none;
+        border-radius: 9px;
+        width: 34px;
+        height: 34px;
+        background: #ef965424;
+        color: var(--orange);
+      }
+      .taskLine {
+        min-height: 26px;
+        gap: 10px;
+      }
+      .taskLine time {
+        margin-left: auto;
+        gap: 5px;
+      }
+      .taskLine time svg {
+        width: 14px;
+      }
+      .taskLine b {
+        font-weight: 550;
+      }
+      .spin {
+        display: inline-block;
+        flex: none;
+        width: 17px;
+        height: 17px;
+        border-radius: 50%;
+        border: 2px solid #ffa46740;
+        border-top-color: var(--orange);
+        animation: turn 0.9s linear infinite;
+      }
+      .exportTrigger.busy,
+      .exportTrigger.busy:hover:not(:disabled) {
+        background: #3b2c23;
+        box-shadow: inset 0 0 0 1px #815338;
+        color: var(--orange);
+        font-variant-numeric: tabular-nums;
+      }
+      .meterLabel {
+        justify-content: space-between;
+        font-size: 13px;
+        margin-top: 20px;
+        color: var(--mute);
+        height: 22px;
+      }
+      .meterLabel strong {
+        font:
+          600 18px ui-monospace,
+          monospace;
+        color: var(--orange);
+      }
+      .meter {
+        height: 8px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #383941;
+        margin: 9px 0 18px;
+      }
+      .meter i {
+        display: block;
+        border-radius: inherit;
+        height: 100%;
+        background: linear-gradient(90deg, #ed7533, #ffb770);
+        transition: width 0.36s ease-out;
+      }
+      .meter .indeterminate {
+        animation: travel 1.5s ease-in-out infinite;
+      }
+      .steps {
+        justify-content: space-between;
+        color: #9699a5;
+        font-size: 12px;
+        position: relative;
+      }
+      .steps:before {
+        content: '';
+        background: #40414c;
+        position: absolute;
+        inset: 50% 0 auto;
+        height: 1px;
+      }
+      .steps span {
+        position: relative;
+        background: #1d1e24;
+        padding: 0 8px;
+        gap: 6px;
+      }
+      .steps span:first-child {
+        padding-left: 0;
+      }
+      .steps span:last-child {
+        padding-right: 0;
+      }
+      .steps i {
+        width: 7px;
+        height: 7px;
+        background: #5c5e6a;
+        border-radius: 50%;
+      }
+      .steps .now {
+        color: var(--orange);
+      }
+      .steps .now i {
+        background: var(--orange);
+        box-shadow: 0 0 0 3px #fc95451c;
+      }
+      .steps .passed i {
+        background: #83d7b3;
+      }
+      .exportBody button,
+      .downloadResult {
+        height: 40px;
+        width: 100%;
+        margin-top: 22px;
+        border-radius: 9px;
+        justify-content: center;
+        text-decoration: none;
+      }
+      .exportBody p {
+        max-height: 128px;
+        overflow: auto;
+      }
+      .exportBody .problem {
+        padding: 12px;
+        background: #ed82751c;
+        border-radius: 9px;
+        white-space: pre-wrap;
+      }
+      .resultMark {
+        width: 27px;
+        height: 27px;
+        background: #5cd7ae20;
+        color: #85e5bb;
+        border-radius: 50%;
+      }
+      .failed .resultMark {
+        background: #eb6f6326;
+        color: #ff9e97;
+      }
+      .exportNotice {
+        position: fixed;
+        right: 18px;
+        top: 73px;
+        z-index: 10;
+        gap: 10px;
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .exportNotice .noticeInfo {
+        display: block;
+        text-align: left;
+        color: var(--ink);
+      }
+      .noticeInfo small {
+        display: block;
+        font:
+          12px -apple-system,
+          sans-serif;
+        margin-top: 4px;
+      }
+      .exportNotice a {
+        font-size: 13px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: #ff974f1f;
+        color: var(--orange);
+        text-decoration: none;
+      }
+      @keyframes turn {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes travel {
+        from {
+          transform: translateX(-100%);
+        }
+        to {
+          transform: translateX(265%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spin,
+        .meter .indeterminate {
+          animation: none;
+        }
+        .meter i {
+          transition: none;
+        }
+      }
+      #boot {
+        padding: 40px;
+        color: var(--mute);
+      }
+      @media (max-width: 1080px) {
+        .status {
+          font-size: 11px;
+        }
+        .center nav > time {
+          display: none;
+        }
+        .center nav {
+          justify-content: center;
+        }
+        .play {
+          gap: 0;
+        }
+        footer time small {
+          display: none;
+        }
+        .picker {
+          max-width: 22vw;
+        }
+        .play button {
+          padding: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"><div id="boot">正在载入本机工程…</div></div>
+    <script id="data" type="application/json">
+      EDITOR_MODEL
+    </script>
+    <script>
+      window.remotion_staticBase =
+        '/media/' + JSON.parse(document.getElementById('data').textContent).id;
+      window.addEventListener(
+        'error',
+        function (event) {
+          const e = document.getElementById('boot');
+          if (e)
+            e.textContent = '工程加载失败，请检查项目或使用原 Studio。 ' + (event.message || '');
+        },
+        true,
+      );
+    </script>
+    <script src="EDITOR_ENTRY"></script>
+  </body>
+</html>

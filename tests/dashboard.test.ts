@@ -82,6 +82,7 @@ test('项目面板按选中修订显示成片、封面和文案，特殊字符�
     ]);
   }
   write(join(job, 'revisions/r002/08-export/landscape.mp4'), 'wide');
+  write(join(job, 'work/project/src/Root.tsx'), 'project');
   write(join(dir, '测试 & 试听/listen/all.mp3'), 'audio');
   write(join(dir, 'broken/manifest.json'), '{');
   fs.symlinkSync(job, join(dir, 'link'));
@@ -90,6 +91,10 @@ test('项目面板按选中修订显示成片、封面和文案，特殊字符�
   const d = open();
   const click = (q: string) => d.querySelector<HTMLButtonElement>(q)!.click();
   click('[data-project="story"]');
+  assert.equal(
+    d.querySelector('#editProject')?.getAttribute('href'),
+    'http://127.0.0.1:3698/?job=story',
+  );
   assert.equal(d.querySelector('h1')?.textContent, title);
   assert.equal(d.querySelector('img[onerror]'), null);
   assert.equal(
@@ -101,6 +106,7 @@ test('项目面板按选中修订显示成片、封面和文案，特殊字符�
   const rev = d.querySelector<HTMLSelectElement>('#versions')!;
   rev.value = 'r001';
   rev.dispatchEvent(new d.defaultView!.Event('change'));
+  assert.equal(d.querySelector('#editProject'), null);
   assert.equal(d.querySelector('.copyTitle')?.textContent, 'r001');
   assert.equal(d.querySelectorAll('.cover').length, 1);
   click('[data-tab="口播稿"]');

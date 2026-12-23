@@ -5,6 +5,7 @@
     "moduleResolution": "NodeNext",
     "allowImportingTsExtensions": true,
     "strict": true,
+    "jsx": "react-jsx",
     "noUnusedLocals": true,
     "noEmit": true,
     "skipLibCheck": true,

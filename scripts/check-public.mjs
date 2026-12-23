@@ -23,7 +23,7 @@ const top = new Set([
   'tsconfig.json',
 ]);
 const include = [
-  /^src\/[\w/-]+\.ts$/,
+  /^src\/[\w/-]+\.tsx?$/,
   /^tests\/[\w/-]+\.test\.(?:ts|mjs)$/,
   /^scripts\/[\w-]+\.(?:sh|mjs|py|json|txt)$/,
   /^templates\/(?:[\w-]+\.html|remotion\/(?:loopback\.cjs|tsconfig\.json|src\/[\w/-]+\.tsx?))$/,
