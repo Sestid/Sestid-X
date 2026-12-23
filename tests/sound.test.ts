@@ -17,7 +17,7 @@ import {
   exportStems,
 } from '../src/sound.ts';
 import { libraryPage, addSound } from '../src/library.ts';
-import { rootCode, savedProps, targets } from '../src/compose.ts';
+import { merge, rootCode, savedProps, targets } from '../src/compose.ts';
 import { musicGain } from '../templates/remotion/src/soundGain.ts';
 
 const pilot = () => editorial.parse(json(join(root, 'examples/pilot.json')));
@@ -58,6 +58,43 @@ test('本地库素材、主题匹配、撞击落点、压低和片尾淡出', ()
   assert.ok(at(279) < 1);
   assert.equal(at(292), 0);
   assert.equal(at(293), 0);
+});
+test('配乐和音效增强，旁白期间仍避让，手动静音优先', () => {
+  const { p, audio } = fixture();
+  const { controls: mix, duck, bodyFrames } = designSound(p, audio);
+  const at = (frame: number) =>
+    musicGain(frame, bodyFrames, duck, mix.musicVolume, mix.duckingStrength);
+  assert.equal(mix.voiceVolume, 0.92);
+  assert.equal(mix.sfxVolume, 0.48);
+  assert.equal(at(87), 0.7);
+  assert.equal(at(13), 0.42);
+  assert.equal(at(bodyFrames - 1), 0);
+  assert.equal(mix.outroVolume, 0.95);
+  const sample = request.parse(json(join(root, 'examples/pilot-request.json')));
+  const pilotMix = designSound(p, audio, sample.sound).controls;
+  assert.equal(pilotMix.musicVolume, mix.musicVolume);
+  assert.equal(pilotMix.sfxVolume, mix.sfxVolume);
+  const custom = { voiceVolume: 0, musicVolume: 0, sfxVolume: 0, duckingStrength: 0 };
+  assert.deepEqual(designSound(p, audio, custom).controls, { ...mix, ...custom });
+});
+test('重建时保留各画幅在 Studio 调过的音量，显式请求冲突仍提示', () => {
+  const { p, audio } = fixture();
+  const old = { voiceVolume: 0.98, musicVolume: 0.41, sfxVolume: 0.24 };
+  const before = { Portrait: old, Landscape: old };
+  const saved = {
+    Portrait: { ...old, voiceVolume: 0.89, musicVolume: 0.34 },
+    Landscape: { ...old, sfxVolume: 0 },
+  };
+  const mix = designSound(p, audio);
+  const next = { Portrait: { ...mix.controls }, Landscape: { ...mix.controls } };
+  const merged = merge(before, saved, next, mix.defaultVolumes);
+  assert.deepEqual(merged.Portrait, { ...mix.controls, voiceVolume: 0.89, musicVolume: 0.34 });
+  assert.deepEqual(merged.Landscape, { ...mix.controls, sfxVolume: 0 });
+  const explicit = designSound(p, audio, { musicVolume: 0.7 });
+  assert.throws(
+    () => merge(before, saved, next, explicit.defaultVolumes),
+    /EDIT_CONFLICT.*musicVolume/,
+  );
 });
 test('指定音效和关闭开关，拒绝错误 ID、音量、无效的 Studio 表达式', () => {
   const { p, audio } = fixture();

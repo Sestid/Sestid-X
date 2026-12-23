@@ -72,7 +72,12 @@ export function savedProps(src: string): Registry {
   visit(file);
   return result;
 }
-export function merge(b: Registry, u: Registry, g: Registry) {
+export function merge(
+  b: Registry,
+  u: Registry,
+  g: Registry,
+  defaultVolumes: readonly string[] = [],
+) {
   const result = structuredClone(g);
   for (const [id, row] of Object.entries(result)) {
     for (const key of Object.keys(row)) {
@@ -81,7 +86,8 @@ export function merge(b: Registry, u: Registry, g: Registry) {
       if (before === undefined) continue;
       if (current === undefined) throw Error('缺少已保存属性 ' + id + '/' + key);
       if (current === before) continue;
-      if (row[key] !== before && row[key] !== current)
+      // A newer mixer preset must not conflict with a saved Studio fader.
+      if (row[key] !== before && row[key] !== current && !defaultVolumes.includes(key))
         throw Error('EDIT_CONFLICT ' + id + '/' + key);
       row[key] = current;
     }
@@ -246,7 +252,9 @@ export function compose(
     prepareSound(project, sound, catalog());
     for (const target of ['Portrait', 'Landscape']) Object.assign(props[target], sound.controls);
   }
-  const merged = previous ? merge(previous.defaults, savedProps(read(rootFile)), props) : props;
+  const merged = previous
+    ? merge(previous.defaults, savedProps(read(rootFile)), props, sound?.defaultVolumes)
+    : props;
   write(rootFile, rootCode(merged, timing.totalFrames, perShot));
   write(join(project, 'src/film.json'), {
     ...timing,

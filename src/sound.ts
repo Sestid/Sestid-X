@@ -97,10 +97,10 @@ export function designSound(p: Plan, audio: Audio, options: Options = {}, list =
   const controls = {
     musicEnabled: enabled && (options.musicEnabled ?? true),
     musicTrack: selected.id,
-    voiceVolume: options.voiceVolume ?? 0.98,
-    musicVolume: options.musicVolume ?? 0.41,
+    voiceVolume: options.voiceVolume ?? 0.92,
+    musicVolume: options.musicVolume ?? 0.7,
     sfxEnabled: enabled && (options.sfxEnabled ?? true),
-    sfxVolume: options.sfxVolume ?? 0.24,
+    sfxVolume: options.sfxVolume ?? 0.48,
     duckingStrength: options.duckingStrength ?? 0.4,
     outroVolume: options.outroVolume ?? 0.95,
   };
@@ -174,7 +174,10 @@ export function designSound(p: Plan, audio: Audio, options: Options = {}, list =
     else if (index === 0 || index % 2 === 0)
       add(mood === 'light' ? 'pop' : mood === 'news' ? 'hit' : 'sweep', 2, 0.44, '切换');
   }
-  return { controls, bodyFrames, duck, cues, tracks, style: mood };
+  const defaultVolumes = (['voiceVolume', 'musicVolume', 'sfxVolume'] as const).filter(
+    (key) => options[key] === undefined,
+  );
+  return { controls, defaultVolumes, bodyFrames, duck, cues, tracks, style: mood };
 }
 export type SoundPlan = ReturnType<typeof designSound>;
 export function prepareSound(project: string, plan: SoundPlan, list: Entry[]) {

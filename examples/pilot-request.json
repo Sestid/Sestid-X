@@ -6,8 +6,6 @@
   "fixedSec": 15,
   "sound": {
     "voiceVolume": 0.84,
-    "musicVolume": 0.34,
-    "sfxVolume": 0.2,
     "outroVolume": 0.82
   }
 }
