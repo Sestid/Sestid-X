@@ -1,7 +1,8 @@
+import { mediaDirs } from './profile.ts';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { z } from 'zod';
-import { digest, exists, exec, ff, hash, join, json, mkdir, root, safe, write } from './io.ts';
+import { digest, exists, exec, ff, hash, join, json, mkdir, safe, write } from './io.ts';
 import type { Plan } from './contracts.ts';
 import type { buildVoice } from './audio.ts';
 import { musicGain } from '../templates/remotion/src/soundGain.ts';
@@ -36,7 +37,7 @@ const entry = z.object({
   enabled: z.boolean(),
 });
 type Entry = z.infer<typeof entry>;
-export const library = join(root, 'assets/sound');
+export const library = mediaDirs.sound;
 export function soundFile(row: Entry, dir = library) {
   const path = join(dir, safe(row.id) + (row.kind === 'music' ? '.mp3' : '.wav'));
   if (!exists(path) || fs.lstatSync(path).isSymbolicLink() || digest(path) !== row.sha256)

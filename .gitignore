@@ -1,4 +1,5 @@
 node_modules/
+projects/
 runs/
 .DS_Store
 .env*
@@ -19,3 +20,17 @@ templates/remotion/public/
 *.mp4
 *.mov
 *.command~
+
+# Local creator data, research notes, and release artifacts
+*.zip.sha256
+*.personal.md
+*.bundle
+*.safetensors
+*.mkv
+*.aac
+*.flac
+*.webm
+*.aiff
+*.p12
+*.pfx
+.npmrc

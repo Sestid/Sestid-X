@@ -1,3 +1,4 @@
+import { refreshDashboard } from './dashboard.ts';
 import { qwenReady } from './qwen.ts';
 import { base, exists, join, json, root, write } from './io.ts';
 import { request } from './contracts.ts';
@@ -14,4 +15,4 @@ await locked(req.id, async () => {
     write(join(dir, 'work/plan.json'), json(join(root, 'examples/pilot.json')));
   }
   console.log(await resume(req.id));
-});
+}).finally(refreshDashboard);

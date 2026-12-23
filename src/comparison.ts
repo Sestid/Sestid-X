@@ -1,3 +1,4 @@
+import { mediaDirs } from './profile.ts';
 import fs from 'node:fs';
 import { dirname } from 'node:path';
 import { digest, ff, hash, join, json, mkdir, probe, read, root, safe, write } from './io.ts';
@@ -85,7 +86,7 @@ export function comparison(dir: string, entries: Recording[]) {
       : 'all.mp3';
   const logo = ff([
     '-i',
-    join(root, 'templates/remotion/public/brand/logo.png'),
+    join(mediaDirs.brand, 'logo.png'),
     '-vf',
     'scale=144:-2',
     '-frames:v',

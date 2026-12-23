@@ -8,9 +8,11 @@
   },
   "scripts": {
     "sestidx": "node src/cli.ts",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test tests/*.test.ts tests/*.test.mjs",
     "check": "tsc --noEmit",
+    "sync:check": "node scripts/check-public.mjs",
     "studio": "node src/cli.ts studio",
+    "dashboard": "node src/cli.ts dashboard",
     "pilot": "node src/pilot.ts",
     "setup:qwen": "sh scripts/setup-qwen.sh",
     "audition": "node src/cli.ts audition",

@@ -365,6 +365,19 @@ export async function resume(
   );
   const snap = exists(project) ? fingerprint(project) : null;
   const brand = brandAssets(snap ? project : undefined);
+  // Preserve the exact original asset attribution used by older render cache keys.
+  if (snap && manifest.revision && brand.files.length) {
+    const record = join(dir, 'revisions', manifest.revision, '05-plan/assets.json');
+    if (exists(record)) {
+      const saved = json(record);
+      for (const file of brand.files) {
+        const prior =
+          Array.isArray(saved) &&
+          saved.find((row) => row.path === file.path && row.digest === file.digest);
+        if (prior && typeof prior.origin === 'string') file.origin = prior.origin;
+      }
+    }
+  }
   const speechSec = narrationSeconds(req.fixedSec, brand.frames);
   const recordings = join(work, 'recordings');
   const recordingDigest = recordingHash(work),
@@ -426,7 +439,7 @@ export async function resume(
     join(d, '03-script/recording-guide.md'),
     [
       '# 逐句配音',
-      '按原速录制完整句子，去掉首尾长停顿，保留自然收音。按下列文件名将全部授权录音放到 runs/' +
+      '按原速录制完整句子，去掉首尾长停顿，保留自然收音。按下列文件名将全部授权录音放到 projects/' +
         id +
         '/work/recordings/。在项目根目录运行 node src/cli.ts resume --job ' +
         id +

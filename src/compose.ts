@@ -1,6 +1,6 @@
-import { profile } from './profile.ts';
+import { mediaDirs, profile } from './profile.ts';
 import fs from 'node:fs';
-import { brandAssets, brandColor, withOutro } from './brand.ts';
+import { brandAssets, brandFiles, brandColor, withOutro } from './brand.ts';
 import ts from 'typescript';
 import { copyTree, join, json, read, root, write, mkdir } from './io.ts';
 import type { buildVoice } from './audio.ts';
@@ -180,6 +180,7 @@ export function compose(
 ) {
   mkdir(project);
   copyTree(previous?.project || join(root, 'templates/remotion'), project, [
+    ...(!previous ? ['public/brand/'] : []),
     ...(media ? ['public/article/'] : []),
     ...(sound ? ['public/sound/'] : []),
   ]);
@@ -218,6 +219,9 @@ export function compose(
       fs.copyFileSync(join(media.dir, assetName(asset)), join(folder, assetName(asset)));
   }
   if (!previous) {
+    // Only the three approved assets belong in an exported project.
+    const target = mkdir(join(project, 'public/brand'));
+    for (const file of brandFiles) fs.copyFileSync(join(mediaDirs.brand, file), join(target, file));
     const pkg = json(join(root, 'package.json'));
     pkg.scripts = {
       studio:

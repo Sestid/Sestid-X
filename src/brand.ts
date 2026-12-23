@@ -1,28 +1,30 @@
-import { profile } from './profile.ts';
+import { mediaDirs, profile } from './profile.ts';
 import { digest, exists, join, probe, read, root } from './io.ts';
 import type { buildVoice } from './audio.ts';
 
 export const template = join(root, 'templates/remotion');
 export const brandColor = profile.color;
 
+export const brandFiles = ['logo.png', 'end-9x16.mp4', 'end-16x9.mp4'] as const;
 export function brandAssets(project = template) {
+  const dir = project === template ? mediaDirs.brand : join(project, 'public/brand');
   // Frozen projects created before branding keep their original timing and renderer.
   if (project !== template && !read(join(project, 'src/Film.tsx')).includes('film.outroFrames'))
     return { frames: 0, files: [] };
-  const files = ['logo.png', 'end-9x16.mp4', 'end-16x9.mp4'].map((name) => {
+  const files = brandFiles.map((name) => {
     const path = 'public/brand/' + name,
-      local = join(project, path);
-    if (!exists(local)) throw Error('缺少品牌文件 ' + path);
+      local = join(dir, name);
+    if (!exists(local)) throw Error('缺少品牌文件 ' + local);
     return {
       path,
       digest: digest(local),
-      origin: '本地品牌模板',
+      origin: profile.media === 'personal' ? '本地自定义品牌' : '本地品牌模板',
       usage: name === 'logo.png' ? '片头标识与封面' : '固定片尾 · 保留原声',
     };
   });
   let frames = 0;
-  for (const [i, file] of files.slice(1).entries()) {
-    const streams = probe(join(project, file.path)).streams;
+  for (let i = 0; i < 2; i++) {
+    const streams = probe(join(dir, brandFiles[i + 1])).streams;
     const v = streams.find((x: any) => x.codec_type === 'video');
     const a = streams.find((x: any) => x.codec_type === 'audio');
     const count = Number(v?.nb_frames);

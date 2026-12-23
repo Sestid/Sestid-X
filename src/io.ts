@@ -60,4 +60,54 @@ export const safe = (id: string) => {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(id)) throw Error('无效 ID');
   return id;
 };
-export const base = (id: string) => join(root, 'runs', safe(id));
+// Keep archived deliveries byte-identical. Only mutable pointers move with the workspace.
+export function projectsRoot(workspace = root) {
+  const current = join(workspace, 'projects');
+  const legacy = join(workspace, 'runs');
+  const old = fs.lstatSync(legacy, { throwIfNoEntry: false });
+  const next = fs.lstatSync(current, { throwIfNoEntry: false });
+  if (next && !next.isDirectory()) throw Error('projects 必须是本机目录');
+  if (!old) return current;
+  if (next || !old.isDirectory()) throw Error('请核对 runs 与 projects 目录，未合并或覆盖文件');
+  const folders = (dir: string) =>
+    fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter((f) => f.isDirectory())
+      .map((f) => f.name);
+  const entries = folders(legacy);
+  if (entries.some((name) => exists(join(legacy, name, '.lock'))))
+    throw Error('旧任务仍有锁，请等待完成后迁移');
+  const updates: [string, unknown][] = [];
+  for (const name of entries) {
+    const folder = join(legacy, name);
+    const proofs = join(folder, 'proofs');
+    const proofDirs = fs.lstatSync(proofs, { throwIfNoEntry: false })?.isDirectory()
+      ? folders(proofs)
+      : [];
+    for (const rel of [
+      'manifest.json',
+      ...proofDirs.map((id) => join('proofs', id, 'proof.json')),
+    ]) {
+      const file = join(folder, rel);
+      if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) continue;
+      let data;
+      try {
+        data = json(file);
+      } catch {
+        continue;
+      }
+      let changed = false;
+      for (const key of ['output', 'preview']) {
+        if (typeof data?.[key] === 'string' && data[key].startsWith(folder + path.sep)) {
+          data[key] = current + data[key].slice(legacy.length);
+          changed = true;
+        }
+      }
+      if (changed) updates.push([join(current, name, rel), data]);
+    }
+  }
+  fs.renameSync(legacy, current);
+  for (const [file, data] of updates) write(file, data);
+  return current;
+}
+export const base = (id: string) => join(projectsRoot(), safe(id));

@@ -24,7 +24,7 @@ npm run pilot
 npm run studio -- --job pilot
 ```
 
-在终端显示的本地地址选择 Portrait 或 Landscape，改标题后保存并重新打开。在另一个终端执行 `node src/cli.ts export --job pilot --target changed`，然后用 `node src/cli.ts inspect --job pilot` 检查。样片和创作任务的入口均在 `runs/<任务名>/index.md`。
+在终端显示的本地地址选择 Portrait 或 Landscape，改标题后保存并重新打开。在另一个终端执行 `node src/cli.ts export --job pilot --target changed`，然后用 `node src/cli.ts inspect --job pilot` 检查。样片和创作任务的入口均在 `projects/<任务名>/index.md`。
 
 ## 开始创作
 
@@ -38,18 +38,30 @@ Codex 会话负责理解文章、核实来源和制作分镜。单独运行 CLI 
 | 成片 | 1080 × 1920 和 1920 × 1080，30 fps，带重点字幕与独立片尾 |
 | 封面 | 9:16、3:4、16:9，各两版 |
 | 文案 | 抖音、快手、视频号、B 站、小红书的标题、简介与标签 |
-| 可编辑工程 | `runs/<任务名>/work/project`，每次导出另存修订 |
+| 可编辑工程 | `projects/<任务名>/work/project`，每次导出另存修订 |
 | 制作记录 | 来源、观点、开场备选、口播稿、字幕、配音分轨、分镜与检查报告 |
 
 网页可读性和媒体授权因站点而异。微信直抓失败时，在具备浏览器操作权限的 Codex 中尝试读取本机 Chrome 可见正文。登录、验证码或付费墙需由有权访问的用户处理。也可粘贴正文。对不适合直接引用的图表，优先做原创图解。
 
+## 项目总面板
+
+在 Mac 上双击 `Dashboard.command` 可扫描本机项目并打开总面板。也可以运行 `npm run dashboard`，再打开 `projects/index.html`。无需启动服务器。
+
+在左侧按名称、编号或音色搜索，点击项目即可查看已有成果。可切换历史版本、播放横竖屏视频、放大封面、查看发布文案和试听音频。面板只供浏览，编辑仍使用原项目的 Remotion Studio。
+
+命令行新建或导出后，刷新已打开的网页即可看到更新。手动增删或移动文件后，请重新双击启动器扫描。面板包含本机项目资料，请勿公开分享。
+
 ## 换成自己的频道
+
+一个项目使用同一套核心代码。私人配置和素材留在本机，详见[维护与按需同步](docs/maintenance.md)。
 
 默认使用 Sestid X 演示配置。复制 `examples/profile.json` 到 `.local/profile.json`，修改频道名、主题色、署名、实际读音与结束语。新任务读取这份配置。建议重开 Studio 前保存已有修改，检查长标题和署名是否溢出。
 
-- 替换 `templates/remotion/public/brand/logo.png` 及 `end-9x16.mp4`、`end-16x9.mp4`。两段片尾需同帧数、30 fps、带音轨，分辨率分别为 1080 × 1920、1920 × 1080。安装器仅在目录缺失时生成默认两秒片尾。
+- 默认模式使用 `"media":"standard"`。替换 `templates/remotion/public/brand/logo.png` 及 `end-9x16.mp4`、`end-16x9.mp4`。两段片尾需同帧数、30 fps、带音轨，分辨率分别为 1080 × 1920、1920 × 1080。安装器仅在目录缺失时生成默认两秒片尾。
 - `assets/sound/index.html` 可离线试听。安装时本地生成 30 段简易循环配乐、60 个动作音效、10 个环境音和 5 个提示音。可导入授权音乐。
 - 默认使用 Qwen 预设 Uncle_Fu，支持九种预设和本地授权音色库。公开包没有作者的录音、私人音色或专属品牌媒体。
+
+- 使用独立素材库时先将完整品牌目录和声音库分别放进 `.local/media/brand/` 和 `.local/media/sound/`，再在个人配置中设置 `"media":"personal"`。可选的 `personalVoice` 填已登记的音色 ID。仅在明确选择本人音色时传入 `--voice personal`。
 
 ## 维护与排查
 
@@ -58,7 +70,7 @@ Codex 会话负责理解文章、核实来源和制作分镜。单独运行 CLI 
 | 只想轻量试听 | `bash Install.command --lite` 跳过模型，需可用的 macOS Tingting 或已配置的本机音色。系统语音只用于个人本机试听。 |
 | 大权重下载较慢 | `SESTIDX_MIRROR=modelscope bash Install.command` 切换大文件来源，仍校验固定摘要。其余小文件仍需访问 Hugging Face。 |
 | 渲染启动失败 | 检查本机可监听回环端口、有足够磁盘空间、可访问浏览器下载站，再重跑安装器。 |
-| 更新版本 | 备份 `.local/voices`、`.local/profile.json`、`assets/sound`、品牌目录和 `runs`。Git 安装可在干净工作树执行 `git pull --ff-only` 后重跑安装器。ZIP 安装请解压到新目录，迁移个人数据后重新安装，避免直接搬移 Python 虚拟环境。 |
+| 更新版本 | 备份 `.local/media`、`.local/voices`、`.local/profile.json`、`assets/sound`、品牌目录和 `projects`。Git 安装可在干净工作树执行 `git pull --ff-only` 后重跑安装器。ZIP 安装请解压到新目录，迁移个人数据后重新安装，避免直接搬移 Python 虚拟环境。 |
 | 开发验证 | 安装后执行 `npm run check`、`npm test`。测试默认配置时使用没有私人配置的独立目录。 |
 
 ## 隐私与许可

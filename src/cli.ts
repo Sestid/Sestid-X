@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { buildDashboard, refreshDashboard } from './dashboard.ts';
+import { profile, resolveVoice } from './profile.ts';
+import { brandAssets } from './brand.ts';
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -57,6 +60,7 @@ const fileText = () => (v.stdin ? readFileSync(0, 'utf8') : v.file ? read(v.file
 const isHtml = (text: string) =>
   (!v.stdin && /\.html?$/i.test(v.file || '')) || /^\s*<(?:!doctype html|html\b)/i.test(text);
 async function run() {
+  if (action === 'dashboard') return log(buildDashboard());
   if (action === 'sound-add' && v.request) return log(addSound(json(v.request)));
   if (action === 'sound-index') return log({ page: libraryPage() });
   if (action === 'sounds') return log({ counts: soundSummary(), items: catalog() });
@@ -79,6 +83,11 @@ async function run() {
     const say = spawnSync('/usr/bin/say', ['-v', '?'], { encoding: 'utf8' });
     const infoOut = {
       node: process.version,
+      profile: {
+        media: profile.media,
+        personalVoiceConfigured: Boolean(profile.personalVoice),
+        outroFrames: brandAssets().frames,
+      },
       ffmpeg: info('ffmpeg', ['-version']),
       ffprobe: info('ffprobe', ['-version']),
       remotion: json(join(root, 'node_modules/remotion/package.json')).version,
@@ -104,7 +113,9 @@ async function run() {
       : v.request
         ? json(v.request)
         : { url: v.url, text: fileText(), mode: v.verbatim ? 'verbatim' : 'rewrite' };
-    const voice = v.voice ?? input.voice ?? (!demo && qwenReady() ? 'qwen:Uncle_Fu' : 'Tingting');
+    const voice = resolveVoice(
+      v.voice ?? input.voice ?? (!demo && qwenReady() ? 'qwen:Uncle_Fu' : 'Tingting'),
+    );
     const savedHtml = typeof input.text === 'string' && isHtml(input.text) ? input.text : undefined;
     if (savedHtml !== undefined && !input.url) throw Error('导入微信 HTML 时请同时提供原文 url');
     const req = request.parse({
@@ -148,7 +159,7 @@ async function run() {
   }
   if (!action || action === 'help') {
     console.log(
-      'sestidx sounds | sound-index | sound-add --request FILE | start --job ID --file FILE [--music auto|off|epic|future|news|documentary|mystery|light] [--track ID] [--no-sfx]',
+      'sestidx sounds | sound-index | sound-add --request FILE | start --job ID --file FILE [--voice personal|clone:ID|NAME] [--music auto|off|epic|future|news|documentary|mystery|light] [--track ID] [--no-sfx]',
     );
     console.log(
       'sestidx voices [--archived] | voice-add --request FILE | voice-archive --voice clone:ID | voice-restore --voice clone:ID',
@@ -165,7 +176,7 @@ async function run() {
       'sestidx dub --job ID [--voice zh-CN-XiaoxiaoNeural] [--rate-percent 0] [--approve-cloud --max-bytes N]',
     );
     console.log(
-      'sestidx doctor | demo | start --job ID [--request FILE | --url URL | --file FILE | --stdin] [--plan FILE] [--preview] | supply --job ID --file FILE | resume --job ID [--preview] | studio --job ID | export --job ID | inspect --job ID | restore --job ID --revision r001',
+      'sestidx dashboard | doctor | demo | start --job ID [--request FILE | --url URL | --file FILE | --stdin] [--plan FILE] [--preview] | supply --job ID --file FILE | resume --job ID [--preview] | studio --job ID | export --job ID | inspect --job ID | restore --job ID --revision r001',
     );
     return;
   }
@@ -183,7 +194,7 @@ async function run() {
   if (action === 'audition') {
     log(
       await audition(id, {
-        voice: v.voice,
+        voice: v.voice ? resolveVoice(v.voice) : undefined,
         seed: v.seed === undefined ? undefined : Number(v.seed),
         instruct: v.instruct,
         as: v.as,
@@ -259,7 +270,24 @@ async function run() {
     }),
   );
 }
-run().catch((e) => {
-  console.error(String(e.message).slice(0, 2400));
-  process.exitCode = 1;
-});
+run()
+  .catch((e) => {
+    console.error(String(e.message).slice(0, 2400));
+    process.exitCode = 1;
+  })
+  .finally(() => {
+    if (
+      [
+        'start',
+        'demo',
+        'resume',
+        'export',
+        'restore',
+        'supply',
+        'audition',
+        'dub',
+        'media',
+      ].includes(action)
+    )
+      refreshDashboard();
+  });

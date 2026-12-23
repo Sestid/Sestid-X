@@ -2,7 +2,7 @@
 
 按连播顺序可选 Uncle_Fu、Dylan、Serena、Vivian、Eric、Ryan、Aiden、Ono_Anna、Sohee。命令行可以写 `--voice Ono_Anna`，请求文件可以写 `"voice":"qwen:Ono_Anna"`。
 
-运行 `npm run audition -- --job pilot` 重新生成。换成有策划稿的任务名，可自动导出同稿九声到 `runs/任务名/auditions/compare-版本号/`。文件包括 index.html、all.mp3 和 report.json。长稿的 MP3 达到 12 MiB 时请把页面和 MP3 放在同一目录。批量对比保留自然语速，单独指定音色时按原任务的时长和片尾约束适配。
+运行 `npm run audition -- --job pilot` 重新生成。换成有策划稿的任务名，可自动导出同稿九声到 `projects/任务名/auditions/compare-版本号/`。文件包括 index.html、all.mp3 和 report.json。长稿的 MP3 达到 12 MiB 时请把页面和 MP3 放在同一目录。批量对比保留自然语速，单独指定音色时按原任务的时长和片尾约束适配。
 
 ## 本地克隆和音色库
 
