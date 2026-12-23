@@ -29,7 +29,9 @@ import { buildVoice, voicePolicy } from './audio.ts';
 import { qwenVoice, direction, cloneVersion } from './qwen.ts';
 import { cloneName } from './voices.ts';
 import { checkDubbing } from './azure.ts';
-import { loadArticle, publicURL } from './ingest.ts';
+import { publicURL } from './ingest.ts';
+import { indexWechat, projectArticle } from './wechat.ts';
+import { writeArticleFiles } from './article-files.ts';
 import { compose, savedProps, targets } from './compose.ts';
 import { requestedTargets, social, qa, inspectMedia } from './delivery.ts';
 import { designSound, exportStems, validateSettings, audioLevels } from './sound.ts';
@@ -158,14 +160,20 @@ export async function source(req: Request, savedHtml?: string) {
   const id = req.id,
     dir = join(base(id), 'work');
   state(id, { state: 'running', stage: 'ingest' });
-  const { candidates, ...result } = await loadArticle(req, savedHtml);
+  return saveSource(id, await projectArticle(dir, req, savedHtml));
+}
+export function saveSource(id: string, page: Awaited<ReturnType<typeof projectArticle>>) {
+  const dir = join(base(id), 'work');
+  if (exists(join(dir, 'source.json'))) throw Error('已有来源，请新建任务以替换来源');
+  const { candidates, ...result } = page;
   const article = { ...result, id: 'S1' };
-  write(join(dir, 'media-candidates.json'), candidates);
-  write(join(dir, 'source.json'), article);
+  writeArticleFiles(dir, article.paragraphs.map((p) => p.text).join('\n'), candidates);
   write(
     join(dir, 'article.md'),
     article.paragraphs.map((p) => '[' + p.id + '] ' + p.text).join('\n\n'),
   );
+  write(join(dir, 'source.json'), article);
+  indexWechat(dir, article);
   return state(id, {
     state: 'needs_agent',
     stage: 'editorial',

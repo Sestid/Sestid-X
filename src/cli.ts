@@ -21,7 +21,18 @@ import {
   listVoices,
   reference,
 } from './voices.ts';
-import { locked, resume, restore, source, start, status, exportOne } from './workflow.ts';
+import {
+  locked,
+  resume,
+  restore,
+  source,
+  start,
+  status,
+  exportOne,
+  saveSource,
+} from './workflow.ts';
+
+import { waitForWechat } from './wechat.ts';
 
 const {
   positionals: [action],
@@ -34,6 +45,7 @@ const {
     url: { type: 'string' },
     file: { type: 'string' },
     assets: { type: 'string' },
+    crop: { type: 'string' },
     from: { type: 'string' },
     stdin: { type: 'boolean' },
     archived: { type: 'boolean' },
@@ -44,6 +56,7 @@ const {
     seed: { type: 'string' },
     instruct: { type: 'string' },
     as: { type: 'string' },
+    seconds: { type: 'string' },
     'max-bytes': { type: 'string' },
     'rate-percent': { type: 'string' },
     'approve-cloud': { type: 'boolean' },
@@ -117,7 +130,7 @@ async function run() {
       v.voice ?? input.voice ?? (!demo && qwenReady() ? 'qwen:Uncle_Fu' : 'Tingting'),
     );
     const savedHtml = typeof input.text === 'string' && isHtml(input.text) ? input.text : undefined;
-    if (savedHtml !== undefined && !input.url) throw Error('导入微信 HTML 时请同时提供原文 url');
+    if (savedHtml !== undefined && !input.url) throw Error('导入 HTML 时请同时提供原文 url');
     const req = request.parse({
       ...input,
       text: savedHtml === undefined ? input.text : undefined,
@@ -165,7 +178,7 @@ async function run() {
       'sestidx voices [--archived] | voice-add --request FILE | voice-archive --voice clone:ID | voice-restore --voice clone:ID',
     );
     console.log(
-      'sestidx media --job ID [--assets M01,M02 | --assets M90 --file LOCAL] [--from SECONDS] [--as M91]',
+      'sestidx media --job ID [--assets M01,M02 | --assets M90 --file LOCAL [--crop X,Y,W,H]] [--from SECONDS] [--as M91]',
     );
     console.log(
       'sestidx audition --job ID [--voice ' +
@@ -176,16 +189,27 @@ async function run() {
       'sestidx dub --job ID [--voice zh-CN-XiaoxiaoNeural] [--rate-percent 0] [--approve-cloud --max-bytes N]',
     );
     console.log(
-      'sestidx dashboard | doctor | demo | start --job ID [--request FILE | --url URL | --file FILE | --stdin] [--plan FILE] [--preview] | supply --job ID --file FILE | resume --job ID [--preview] | studio --job ID | export --job ID | inspect --job ID | restore --job ID --revision r001',
+      'sestidx dashboard | wechat-wait --job ID [--seconds 180] | doctor | demo | start --job ID [--request FILE | --url URL | --file FILE | --stdin] [--plan FILE] [--preview] | supply --job ID --file FILE | resume --job ID [--preview] | studio --job ID | export --job ID | inspect --job ID | restore --job ID --revision r001',
     );
     return;
   }
   const id = safe(v.job || (action === 'studio' ? 'pilot' : ''));
   const work = join(base(id), 'work');
   if (!exists(work)) throw Error('找不到任务');
+  if (action === 'wechat-wait') {
+    const req = request.parse(json(join(work, 'request.json')));
+    if (req.id !== id) throw Error('请求与任务名不符');
+    const page = await waitForWechat(work, req, Number(v.seconds ?? 180));
+    if (!page || exists(join(work, 'source.json'))) return log(status(id));
+    return log(
+      await locked(id, async () =>
+        exists(join(work, 'source.json')) ? status(id) : saveSource(id, page),
+      ),
+    );
+  }
   if (action === 'media') {
     const result = await locked(id, () =>
-      collect(work, v.assets, v.file, Number(v.from || 0), v.as),
+      collect(work, v.assets, v.file, Number(v.from || 0), v.as, v.crop),
     );
     log(result);
     if (result.some((x) => 'error' in x)) process.exitCode = 1;
@@ -255,8 +279,9 @@ async function run() {
         const original = request.parse(json(join(work, 'request.json')));
         if (isHtml(text)) return source(original, text);
         const req = request.parse({ ...original, text });
+        const state = await source(req);
         write(join(work, 'request.json'), req);
-        return source(req);
+        return state;
       }
       if (action === 'restore') return restore(id, v.revision || '');
       if (action === 'resume' && !exists(join(work, 'source.json')))
@@ -284,6 +309,7 @@ run()
         'export',
         'restore',
         'supply',
+        'wechat-wait',
         'audition',
         'dub',
         'media',

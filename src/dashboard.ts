@@ -125,6 +125,13 @@ function scan(dir: string, id: string) {
       }
   }
   add(extras.files, '原文记录', 'work/article.md');
+  if (file('work/source.json')) {
+    add(extras.files, '纯文本', 'work/article.txt');
+    add(extras.files, '原文图片链接', 'work/image-links.txt');
+  } else if (file('work/partial/preview.json')) {
+    add(extras.files, '公开片段（非全文）', 'work/partial/article.txt');
+    add(extras.files, '片段图片链接', 'work/partial/image-links.txt');
+  }
   add(extras.files, '当前分镜', 'work/plan.json');
   const versions = entries('revisions')
     .filter((e) => e.isDirectory() && /^r\d+$/.test(e.name))

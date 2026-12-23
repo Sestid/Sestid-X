@@ -6,7 +6,7 @@ import { Readability } from '@mozilla/readability';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { hash } from './io.ts';
 
-const maxBytes = 8 * 1024 * 1024;
+export const maxBytes = 8 * 1024 * 1024;
 export function publicURL(raw: string) {
   const url = new URL(raw);
   if (
@@ -78,7 +78,9 @@ export async function downloadBytes(raw: string, media = false) {
       res.destroy();
       const next = new URL(res.headers.location, url);
       if (next.hostname === 'mp.weixin.qq.com' && /captcha|verify/i.test(next.pathname))
-        throw Error('SOURCE_INCOMPLETE 微信要求验证，请用 supply 补充同页 HTML 或正文');
+        throw Error(
+          'SOURCE_INCOMPLETE 微信要求验证。请将可见原网页另存为 HTML 到下载目录，使用 wechat-wait 或 resume 自动匹配',
+        );
       url = publicURL(next.href);
       continue;
     }
@@ -110,20 +112,63 @@ export async function download(raw: string) {
   return {
     url: url.href,
     raw: new TextDecoder(char).decode(buf),
-    html: !type.startsWith('text/plain'),
+    html:
+      !type.startsWith('text/plain') ||
+      /^\s*<(?:!doctype html|html\b)/i.test(buf.subarray(0, 256).toString()),
   };
 }
 export type Candidate = { id: string; kind: 'image' | 'video'; url: string; context: string };
-function discover(doc: Document, url: string) {
-  const scope =
-    new URL(url).hostname === 'mp.weixin.qq.com'
-      ? doc.querySelector('#js_content')
-      : doc.querySelector('article') || doc.querySelector('main') || doc.body;
+
+const gate =
+  /登录后(才可|继续|查看|可见)|请完成验证|当前环境异常.{0,20}验证|付费后.{0,10}阅读|subscribe to (continue|read)|sign in to (read|continue)|enable javascript|扫码登录|付费解锁|just a moment|验证后继续|剩余内容.{0,8}付费/i;
+const challenge =
+  /请完成验证|环境异常.{0,20}验证|^验证码$|^安全验证$|just a moment|enable javascript/i;
+const contentSelector =
+  '[itemprop="articleBody"],.article-content,.article-body,.post-content,.entry-content,.rich_media_content,#js_article_content';
+function articleScope(doc: Document, wechat: boolean) {
+  return (
+    (wechat ? doc.querySelector('#js_content') : null) ??
+    doc.querySelector(contentSelector) ??
+    doc.querySelector('article') ??
+    doc.querySelector('main')
+  );
+}
+
+export class ArticleFragment extends Error {
+  readonly url: string;
+  readonly text: string;
+  readonly candidates: Candidate[];
+  constructor(url: string, text: string, candidates: Candidate[]) {
+    super('SOURCE_INCOMPLETE 仅取得可见片段，不能作为全文');
+    this.url = url;
+    this.text = text;
+    this.candidates = candidates;
+  }
+}
+
+function mediaURL(src: string, url: string) {
+  if (!src || src.length > 2048 || /^(data:|blob:|#)/i.test(src)) return;
+  try {
+    const u = publicURL(new URL(src, url).href);
+    if (
+      /\.(m3u8|mpd|svg|ico)$/i.test(u.pathname) ||
+      /avatar|qrcode|tracking[-_.]?pixel|captcha|placeholder|spacer\.gif/i.test(u.pathname) ||
+      [...u.searchParams.keys()].some((k) =>
+        /^(sign|sig|key|ticket|pass|sid|access|jwt|x-amz-.+)$/i.test(k),
+      )
+    )
+      return;
+    return u.href;
+  } catch {
+    return;
+  }
+}
+
+function discover(scope: Element, url: string) {
   const found: Candidate[] = [];
   const seen = new Set<string>();
-  if (!scope) return found;
   for (const el of scope.querySelectorAll(
-    'img,video,video source,iframe[data-cover],mpvideo[data-cover],mp-common-videosnap[data-cover]',
+    'img,video,video source,iframe[data-cover],mpvideo[data-cover],mp-common-videosnap[data-cover],[style*="background" i]',
   )) {
     if (found.length >= 40) break;
     if (
@@ -138,6 +183,9 @@ function discover(doc: Document, url: string) {
       )
     )
       continue;
+    const background = el
+      .getAttribute('style')
+      ?.match(/background(?:-image)?\s*:[^;]*?url\(\s*['"]?([^'")]+)['"]?\s*\)/i)?.[1];
     const posterOnly = !['IMG', 'VIDEO', 'SOURCE'].includes(el.tagName);
     const kind = el.tagName === 'IMG' || posterOnly ? 'image' : 'video';
     const parent = el.closest('figure,p,section,div') || el;
@@ -164,76 +212,108 @@ function discover(doc: Document, url: string) {
       .split(/\s/)[0];
     const poster = el.getAttribute('poster') || el.getAttribute('data-cover');
     const choices = posterOnly
-      ? [poster]
+      ? [poster, background]
       : [
           el.getAttribute('data-src'),
           el.getAttribute('data-original'),
           el.getAttribute('data-lazy-src'),
+          el.getAttribute('data-original-src'),
+          el.getAttribute('data-lazy'),
+          el.getAttribute('data-url'),
           srcset,
           el.getAttribute('src'),
         ];
     if (el.tagName === 'VIDEO' && poster) choices.push(poster);
     for (const src of choices) {
-      if (!src || src.length > 2048 || /^(data:|blob:|#)/i.test(src)) continue;
-      try {
-        const u = publicURL(new URL(src, url).href);
-        if (
-          /\.(m3u8|mpd|svg|ico)$/i.test(u.pathname) ||
-          /avatar|qrcode|tracking[-_.]?pixel/i.test(u.pathname) ||
-          [...u.searchParams.keys()].some((k) =>
-            /^(sign|sig|key|ticket|pass|sid|access|jwt|x-amz-.+)$/i.test(k),
-          )
-        )
-          continue;
-        if (!seen.has(u.href)) {
-          found.push({
-            id: 'M' + String(found.length + 1).padStart(2, '0'),
-            kind: src === poster ? 'image' : kind,
-            url: u.href,
-            context: src === poster ? '视频封面 · ' + context : context,
-          });
-          seen.add(u.href);
-        }
-        break;
-      } catch {
-        /* 忽略不可公开读取的资源，不影响正文 */
+      const href = src && mediaURL(src, url);
+      if (!href) continue;
+      if (!seen.has(href)) {
+        found.push({
+          id: 'M' + String(found.length + 1).padStart(2, '0'),
+          kind: src === poster ? 'image' : kind,
+          url: href,
+          context: src === poster ? '视频封面 · ' + context : context,
+        });
+        seen.add(href);
       }
+      break;
     }
   }
   return found;
 }
-function wechatBody(doc: Document, original: URL) {
-  const body = doc.querySelector('#js_content');
-  const title = doc.querySelector('#activity-name')?.textContent?.trim();
-  const publisher = doc.querySelector('#js_name')?.textContent?.trim();
-  if (!body || !title || !publisher)
-    throw Error('SOURCE_INCOMPLETE 微信页面缺少正文、标题或公众号，请补充完整原文');
-  const link = doc.querySelector('meta[property="og:url"]')?.getAttribute('content');
-  const canonical = link && URL.canParse(link) ? new URL(link) : null;
+export function sameWechatArticle(original: URL, canonical: URL | null) {
   const keys = ['__biz', 'mid', 'idx'];
-  const same =
+  return Boolean(
+    original.hostname === 'mp.weixin.qq.com' &&
     canonical &&
+    ['https:', 'http:'].includes(canonical.protocol) &&
+    !canonical.username &&
+    !canonical.password &&
+    !canonical.port &&
     canonical.hostname === original.hostname &&
     canonical.pathname === original.pathname &&
     (/^\/s\/[^/]+$/.test(original.pathname) ||
       (original.pathname === '/s' &&
         keys.every(
           (key) =>
+            original.searchParams.getAll(key).length === 1 &&
+            canonical.searchParams.getAll(key).length === 1 &&
             original.searchParams.get(key) &&
             original.searchParams.get(key) === canonical.searchParams.get(key),
-        )));
-  if (!same) throw Error('SOURCE_INCOMPLETE 无法确认微信网页与原链接一致，请核对来源');
+        ))),
+  );
+}
+function verifyPage(doc: Document, original: URL) {
+  const links = [...doc.querySelectorAll('meta[property="og:url"],link[rel="canonical"]')]
+    .map((el) => el.getAttribute('content') || el.getAttribute('href'))
+    .filter(Boolean);
+  if (
+    !links.length ||
+    links.some((link) => {
+      if (!link || !URL.canParse(link)) return true;
+      const target = new URL(link);
+      target.hash = '';
+      return original.hostname === 'mp.weixin.qq.com'
+        ? !sameWechatArticle(original, target)
+        : original.href !== target.href;
+    })
+  )
+    throw Error('SOURCE_INCOMPLETE 仅支持能核对原链接的同页 HTML');
+}
+
+function blockText(scope: Element) {
+  const body = scope.cloneNode(true) as Element;
   body.querySelectorAll('noscript,template,svg').forEach((n) => n.remove());
   body.querySelectorAll('section,div,p,blockquote,li,h1,h2,h3,h4,br,tr').forEach((n) => {
     n.before('\n');
     n.after('\n');
   });
-  return { title, publisher, text: body.textContent || '' };
+  return (body.textContent || '').trim();
 }
 
-export function extract(raw: string, url: string | null = null, html = false) {
+// A preview can be useful for research, but cannot become a script source.
+// Discard everything at and beyond the access prompt, including media nodes.
+function trimAtGate(scope: Element) {
+  const doc = scope.ownerDocument;
+  const walker = doc.createTreeWalker(scope, 4);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const body = n.textContent || '';
+    const at = body.search(gate);
+    if (at < 0) continue;
+    if (challenge.test(body.slice(at))) throw Error('SOURCE_INCOMPLETE 页面要求验证');
+    const range = doc.createRange();
+    range.setStart(n, at);
+    range.setEnd(scope, scope.childNodes.length);
+    range.deleteContents();
+    return true;
+  }
+  return false;
+}
+
+export function extract(raw: string, url: string | null = null, html = false, savedPage = false) {
   let candidates: Candidate[] = [];
   if (Buffer.byteLength(raw) > maxBytes) throw Error('正文过长');
+  let directText = false;
   let text = raw.trim(),
     title = '',
     publisher: string | null = null,
@@ -248,33 +328,126 @@ export function extract(raw: string, url: string | null = null, html = false) {
       const doc = dom.window.document;
       doc
         .querySelectorAll(
-          'script,style,nav,aside,form,footer,[hidden],[aria-hidden=true],[style*="display:none"],[style*="display: none"]',
+          'script,style,nav,aside,footer,template,noscript,[hidden],[aria-hidden=true],.comments,.advertisement,.related,.recommend,.qrcode',
         )
         .forEach((n) => n.remove());
-      if (url) candidates = discover(doc, url);
-      doc.querySelectorAll('iframe').forEach((n) => n.remove());
-      if (url && new URL(url).hostname === 'mp.weixin.qq.com') {
-        ({ title, publisher, text } = wechatBody(doc, new URL(url)));
-        publishedAt = doc.querySelector('#publish_time')?.textContent?.trim() || null;
-      } else {
-        const article = new Readability(doc, { charThreshold: 80, maxElemsToParse: 50000 }).parse();
-        if (!article) throw Error('SOURCE_INCOMPLETE 无可读正文');
-        title = article.title || '';
-        publisher = article.siteName || article.byline || null;
-        publishedAt = article.publishedTime || null;
-        lang = article.lang || '';
-        const fragment = JSDOM.fragment(article.content || '');
-        const blocks = [...fragment.querySelectorAll('p,h2,h3,li,blockquote')].filter(
-          (n) => !n.querySelector('p,li,blockquote'),
-        );
-        text =
-          blocks.length >= 2
-            ? blocks.map((n) => n.textContent).join('\n')
-            : article.textContent || '';
+      for (const el of doc.querySelectorAll<HTMLElement>('[style]')) {
+        if (
+          el.style.display === 'none' ||
+          /display\s*:\s*none\b/i.test(el.getAttribute('style') || '') ||
+          (el.id !== 'js_content' && el.style.visibility === 'hidden')
+        )
+          el.remove();
       }
+      const wechat = !!url && new URL(url).hostname === 'mp.weixin.qq.com';
+      if (url && (wechat || savedPage)) verifyPage(doc, publicURL(url));
+      const scope = articleScope(doc, wechat);
+      const area = scope ?? doc.body;
+      if (!scope && wechat) throw Error('SOURCE_INCOMPLETE 微信页面没有可核对的文章区');
+      if (challenge.test(doc.title)) throw Error('SOURCE_INCOMPLETE 页面要求验证');
+      const restricted = trimAtGate(area);
+      doc.querySelectorAll('form,button').forEach((n) => n.remove());
+      if (url) candidates = discover(area, url);
+      doc.querySelectorAll('iframe').forEach((n) => n.remove());
+      const direct = scope ? blockText(scope) : '';
+      if (url && (restricted || gate.test(direct))) {
+        if (scope && !gate.test(direct) && (direct || candidates.length))
+          throw new ArticleFragment(url, direct, candidates);
+        throw Error('SOURCE_INCOMPLETE 页面要求登录或付费');
+      }
+      const meta = (selector: string) =>
+        doc.querySelector(selector)?.getAttribute('content')?.trim();
+      title =
+        doc.querySelector('#activity-name')?.textContent?.trim() ||
+        meta('meta[property="og:title"]') ||
+        doc.querySelector('h1')?.textContent?.trim() ||
+        doc.title.trim();
+      publisher =
+        doc.querySelector('#js_name')?.textContent?.trim() ||
+        meta('meta[name="author"]') ||
+        doc.querySelector('.rich_media_meta_nickname')?.textContent?.trim() ||
+        null;
+      publishedAt =
+        doc.querySelector('#publish_time')?.textContent?.trim() ||
+        meta('meta[property="article:published_time"]') ||
+        null;
+      if (wechat) {
+        if (!title || !publisher) throw new ArticleFragment(url!, direct, candidates);
+        text = direct;
+        directText =
+          !doc.querySelector('#js_content') ||
+          !doc.querySelector('#activity-name') ||
+          !doc.querySelector('#js_name');
+      } else {
+        let article;
+        try {
+          article = new Readability(doc, { charThreshold: 80, maxElemsToParse: 50000 }).parse();
+        } catch (err) {
+          if (!direct) throw err;
+        }
+        if (article) {
+          title = article.title || title;
+          publisher = article.siteName || article.byline || publisher;
+          publishedAt = article.publishedTime || publishedAt;
+          lang = article.lang || '';
+          const fragment = JSDOM.fragment(article.content || '');
+          const blocks = [...fragment.querySelectorAll('p,h2,h3,li,blockquote')].filter(
+            (n) => !n.querySelector('p,li,blockquote'),
+          );
+          text =
+            blocks.length >= 2
+              ? blocks.map((n) => n.textContent).join('\n')
+              : article.textContent || '';
+        } else text = '';
+        if (
+          direct &&
+          (text.trim().length < 70 || text.length < direct.length * 0.5 || gate.test(text))
+        ) {
+          text = direct;
+          directText = true;
+        }
+      }
+      if (url && scope && text.trim().length < 70 && (direct || candidates.length))
+        throw new ArticleFragment(url, direct, candidates);
     } finally {
       dom.window.close();
     }
+  }
+  if (!html && url) {
+    const boundary = text.search(gate);
+    if (boundary >= 0) {
+      if (challenge.test(text.slice(boundary))) throw Error('SOURCE_INCOMPLETE 页面要求验证');
+      text = text.slice(0, boundary);
+    }
+    // Preserve the order of Markdown images and image URLs on their own lines.
+    text = text.replace(
+      /!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)|^[ \t]*(https?:\/\/[^\s]+)[ \t]*$/gim,
+      (all, alt: string | undefined, link: string | undefined, bare: string | undefined) => {
+        const src = link ?? bare!;
+        if (
+          bare &&
+          !/\.(png|jpe?g|gif|webp)([?#]|$)|[?&]wx_fmt=(png|jpe?g|gif|webp)(&|$)/i.test(bare)
+        )
+          return all;
+        const caption = alt?.trim() || '';
+        const href = mediaURL(src, url);
+        if (
+          href &&
+          candidates.length < 40 &&
+          !candidates.some((c) => c.url === href) &&
+          !/二维码|扫码关注|头像/.test(caption)
+        ) {
+          candidates.push({
+            id: 'M' + String(candidates.length + 1).padStart(2, '0'),
+            kind: 'image',
+            url: href,
+            context: caption.slice(0, 100),
+          });
+        }
+        return '';
+      },
+    );
+    if (boundary >= 0) throw new ArticleFragment(url, text.trim(), candidates);
   }
   const rows = text
     .split(/\r?\n+/)
@@ -291,16 +464,13 @@ export function extract(raw: string, url: string | null = null, html = false) {
     if (footer >= 1) rows.splice(footer);
   }
   const clean = rows.join('\n');
-  if (
-    !clean ||
-    (url &&
-      (clean.length < 70 ||
-        /登录后(才可|继续|查看)|请完成验证|subscribe to (continue|read)|sign in to (read|continue)|enable javascript|扫码登录|付费解锁|just a moment/i.test(
-          clean,
-        )))
-  )
+  if (!clean || (url && (clean.length < 70 || gate.test(clean)))) {
+    if (url && candidates.length && !gate.test(clean))
+      throw new ArticleFragment(url, clean, candidates);
     throw Error('SOURCE_INCOMPLETE 正文不足或受限，请补充正文');
+  }
   return {
+    ...(directText ? { extraction: 'visible-text' } : {}),
     candidates,
     url,
     title: title || rows[0].slice(0, 50),
@@ -315,9 +485,12 @@ export function extract(raw: string, url: string | null = null, html = false) {
 }
 export async function loadArticle(input: { url?: string; text?: string }, savedHtml?: string) {
   if (savedHtml !== undefined) {
-    if (!input.url || publicURL(input.url).hostname !== 'mp.weixin.qq.com')
-      throw Error('HTML 补充仅支持已有微信原链接的任务');
-    return { ...extract(savedHtml, input.url, true), method: 'wechat-saved-html' };
+    if (!input.url) throw Error('HTML 补充仅支持已有原链接的任务');
+    const original = publicURL(input.url);
+    return {
+      ...extract(savedHtml, original.href, true, true),
+      method: original.hostname === 'mp.weixin.qq.com' ? 'wechat-saved-html' : 'saved-html',
+    };
   }
   if (input.text !== undefined) {
     if (input.url) publicURL(input.url);
@@ -325,6 +498,12 @@ export async function loadArticle(input: { url?: string; text?: string }, savedH
   }
   if (!input.url) throw Error('请提供 url 或 text');
   const { url, raw, html } = await download(input.url);
+  const original = publicURL(input.url);
+  if (original.hostname === 'mp.weixin.qq.com') {
+    if (!html || !sameWechatArticle(original, publicURL(url)))
+      throw Error('SOURCE_INCOMPLETE 微信跳转目标与原文不符');
+    return { ...extract(raw, input.url, true), originalUrl: input.url, method: 'wechat' };
+  }
   const method = !html
     ? 'plain'
     : new URL(url).hostname === 'mp.weixin.qq.com'

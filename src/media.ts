@@ -31,19 +31,31 @@ function format(b: Buffer) {
   throw Error('不支持的媒体格式');
 }
 
+class CropError extends Error {}
+function screenshotCrop(input: string, spec: string) {
+  if (!/^\d{1,6}(,\d{1,6}){3}$/.test(spec))
+    throw new CropError('裁剪格式为 x,y,宽,高，使用原图像素');
+  const [x, y, width, height] = spec.split(',').map(Number);
+  const image = probe(input).streams.find((s: { codec_type: string }) => s.codec_type === 'video');
+  if (!image || width < 100 || height < 100 || x + width > image.width || y + height > image.height)
+    throw new CropError('裁剪越界或区域小于 100×100 像素');
+  return `crop=w=${width}:h=${height}:x=${x}:y=${y}:exact=1,`;
+}
 // Only decode bounded local inputs of known types. Never pass page URLs to ffmpeg.
-export function normalize(dir: string, id: string, buf: Buffer, sourceSec = 0) {
+export function normalize(dir: string, id: string, buf: Buffer, sourceSec = 0, crop?: string) {
   mediaId.parse(id);
   if (buf.length > 64 * 1024 * 1024 || !Number.isFinite(sourceSec) || sourceSec < 0)
     throw Error('素材大小或起点无效');
   const demux = format(buf);
   const video = !demux.endsWith('_pipe');
+  if (crop !== undefined && video) throw new CropError('裁剪仅适用于静态网页截图');
   if (!video && sourceSec) throw Error('图片没有起始时间');
   const tmp = fs.mkdtempSync(join(mkdir(dir), '.decode-'));
   try {
     const input = join(tmp, 'source');
     const dest = join(tmp, video ? 'clip.mp4' : 'image.jpg');
     fs.writeFileSync(input, buf);
+    const region = crop === undefined ? '' : screenshotCrop(input, crop);
     const scale =
       "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1";
     ff([
@@ -69,7 +81,7 @@ export function normalize(dir: string, id: string, buf: Buffer, sourceSec = 0) {
       '-map_metadata',
       '-1',
       '-vf',
-      (video ? 'fps=30,' : '') + scale,
+      (video ? 'fps=30,' : region) + scale,
       ...(video
         ? [
             '-t',
@@ -119,13 +131,21 @@ export async function collect(
   local?: string,
   sourceSec = 0,
   as?: string,
+  crop?: string,
 ) {
-  const src = json(join(work, 'source.json'));
+  if (crop !== undefined && !local) throw Error('裁剪需要 --file 本地截图');
+  const complete = exists(join(work, 'source.json'));
+  if (!complete && !local) work = join(work, 'partial');
+  const source = join(work, complete ? 'source.json' : local ? 'request.json' : 'preview.json');
+  if (!exists(source)) throw Error('未获取到正文或可用配图，验证页不能用作素材');
+  const src = json(source);
   const list = join(work, 'media-candidates.json');
   const candidates: Candidate[] = exists(list) ? json(list) : [];
   if (!selection && !local)
     return candidates.map(({ id, kind, context }) => ({ id, kind, context }));
   const ids = [...new Set((selection || '').split(',').map((id) => mediaId.parse(id)))];
+  if (!complete && local && Number(ids[0].slice(1)) <= 40)
+    throw Error('正文未就绪，截图请使用 M41 以上的空闲编号，预留原文素材编号');
   if (as && (local || ids.length !== 1)) throw Error('另存片段只支持单个原文素材');
   if (ids.length > 10 || ((local || sourceSec) && ids.length !== 1))
     throw Error('一次最多选十项，本地导入或指定起点时限一项');
@@ -155,14 +175,15 @@ export async function collect(
         buf = (await downloadBytes(entry!.url, true)).buf;
       }
       const item = meta.parse({
-        ...normalize(dir, id, buf, sourceSec),
-        origin: local ? '本地导入' : src.url,
+        ...normalize(dir, id, buf, sourceSec, crop),
+        origin: local && !crop ? '本地导入' : src.url || '本地导入',
         host: local ? '本地导入' : new URL(entry!.url).hostname,
-        context: local ? '' : entry!.context,
+        context: crop ? '网页截图裁剪 ' + crop : local ? '' : entry!.context,
       });
       write(info, item);
       results.push(item);
     } catch (err: any) {
+      if (err instanceof CropError) throw err;
       const code = String(err.code || '').match(
         /^(ENOTFOUND|ECONNRESET|ETIMEDOUT|EAI_AGAIN|EPERM|ECONNREFUSED)$/,
       )?.[0];
