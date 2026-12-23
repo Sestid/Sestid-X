@@ -1,10 +1,12 @@
 import { createServer, type ServerResponse, type IncomingMessage } from 'node:http';
-import { fork } from 'node:child_process';
+import { execFile, fork } from 'node:child_process';
+import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { build } from 'esbuild';
+import { mediaDirs } from './profile.ts';
 import fs from 'node:fs';
 import { relative, extname } from 'node:path';
-import { buildDashboard, scanProjects } from './dashboard.ts';
+import { buildDashboard, scanProjects, type LibraryProject } from './dashboard.ts';
 import { projectIdentity, trashProject } from './editor-delete.ts';
 import { join, root, read, base, safe, projectsRoot } from './io.ts';
 import { locked } from './workflow.ts';
@@ -26,10 +28,16 @@ const mime: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.mp4': 'video/mp4',
+  '.m4a': 'audio/mp4',
   '.woff2': 'font/woff2',
 };
-export function streamMedia(req: IncomingMessage, res: ServerResponse, path: string) {
-  const type = mime[extname(path).toLowerCase()],
+export function streamMedia(
+  req: IncomingMessage,
+  res: ServerResponse,
+  path: string,
+  contentType?: string,
+) {
+  const type = contentType || mime[extname(path).toLowerCase()],
     stat = fs.statSync(path);
   if (!type || !stat.isFile()) throw Error('没有可播放的文件');
   const { size } = stat;
@@ -62,7 +70,18 @@ export function streamMedia(req: IncomingMessage, res: ServerResponse, path: str
   file.pipe(res);
 }
 
-export async function bundleUI(project: string) {
+export async function bundleUI(project?: string) {
+  if (!project) {
+    const result = await build({
+      entryPoints: [join(root, 'src/editor-home.tsx')],
+      bundle: true,
+      write: false,
+      minify: true,
+      platform: 'browser',
+      jsx: 'automatic',
+    });
+    return result.outputFiles[0].contents;
+  }
   const film = regularPath(project, 'src', 'Film.tsx');
   const result = await build({
     entryPoints: [join(root, 'src/editor-ui.tsx')],
@@ -135,8 +154,37 @@ async function body(req: IncomingMessage) {
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
+// Only expose files enumerated by the dashboard, never an arbitrary project path.
+export function libraryFiles(projects: LibraryProject[]) {
+  const paths = new Set<string>();
+  for (const p of projects) {
+    if (p.thumb) paths.add(p.thumb);
+    for (const m of [p.extras, ...p.versions]) {
+      for (const item of [...m.videos, ...m.pictures, ...m.audio, ...m.files]) paths.add(item.url);
+      for (const clip of m.videos) if (clip.poster) paths.add(clip.poster);
+    }
+  }
+  return paths;
+}
+
 export function editorServer() {
   const tasks = new Map<string, Running>();
+  let allowed = new Set<string>();
+  function library() {
+    const dir = projectsRoot();
+    const catalog = scanProjects(dir);
+    allowed = libraryFiles(catalog);
+    const items = catalog
+      .filter((p) => p.studio)
+      .map(({ id, title, active, thumb }) => ({
+        id,
+        title,
+        active,
+        identity: projectIdentity(dir, id),
+        poster: thumb ? '/asset/' + thumb : undefined,
+      }));
+    return { catalog, items };
+  }
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -144,7 +192,7 @@ export function editorServer() {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'",
     );
     const send = (data: unknown, code = 200) => {
       res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -173,12 +221,22 @@ export function editorServer() {
         )
           return send({ error: '无效来源' }, 403);
         const data = await body(req);
+        if (route === 'folder' && !extra.length && id && decodeURIComponent(id) === data?.id) {
+          const dir = projectsRoot();
+          if (!scanProjects(dir).some((p) => p.id === data.id)) throw Error('未找到项目目录');
+          const path = regularPath(dir, data.id);
+          if (!fs.statSync(path).isDirectory() || process.platform !== 'darwin')
+            throw Error('无法打开访达');
+          await promisify(execFile)('/usr/bin/open', ['-a', 'Finder', path]);
+          return send({ opened: true });
+        }
         if (tasks.get(id)?.busy) throw Error('正在导出，请稍后再试');
         if (route === 'trash') {
           if (!id || extra.length || data?.confirm !== id)
             return send({ error: '请确认要删除的项目' }, 400);
           const dir = projectsRoot();
           trashProject(dir, id, data.identity);
+          for (const file of allowed) if (file.startsWith(id + '/')) allowed.delete(file);
           tasks.delete(id);
           try {
             buildDashboard(dir);
@@ -217,29 +275,51 @@ export function editorServer() {
       }
       if (!['GET', 'HEAD'].includes(req.method || '')) return send({ error: '无效操作' }, 405);
       if (route === 'health') return send({ app: 'sestidx-editor' });
+      if (route === 'brand.png')
+        return streamMedia(req, res, regularPath(mediaDirs.brand, 'logo.png'));
+      if (route === 'library') return send(library());
+      if (route === 'asset') {
+        const rel = url.pathname.slice('/asset/'.length);
+        if (!allowed.has(rel)) return send({ error: '未收录的项目文件' }, 404);
+        const path = regularPath(projectsRoot(), ...rel.split('/').map(decodeURIComponent));
+        const ext = extname(path).toLowerCase();
+        const text = ['.md', '.txt', '.json', '.srt'].includes(ext);
+        if (!text && !mime[ext]) res.setHeader('Content-Disposition', 'attachment');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        return streamMedia(
+          req,
+          res,
+          path,
+          text ? 'text/plain; charset=utf-8' : mime[ext] || 'application/octet-stream',
+        );
+      }
+      if (route === 'home.js') {
+        const js = await bundleUI();
+        res.writeHead(200, { 'Content-Type': 'application/javascript' });
+        res.end(js);
+        return;
+      }
       if (route === '') {
-        const dir = projectsRoot();
-        const items = scanProjects(dir)
-          .filter((p): p is Extract<typeof p, { active: unknown }> => p.studio && 'active' in p)
-          .map(({ id, title, active, thumb }) => ({
-            id,
-            identity: projectIdentity(dir, id),
-            title,
-            active,
-            poster: thumb?.endsWith('/08-export/covers/16x9-A.jpg')
-              ? '/poster/' + id + '/' + active
-              : undefined,
-          }));
+        const { catalog, items } = library();
         const job = url.searchParams.get('job') || items[0]?.id;
-        if (!job) {
-          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-          res.end('暂无可编辑工程。请先在 Sestid X 中生成一份视频或预览。');
-          return;
+        if (job && !items.some((p) => p.id === job)) throw Error('未找到此项目的可编辑工程');
+        let editing;
+        try {
+          if (job) editing = model(job);
+        } catch (error) {
+          // A broken default project must not block access to other exports.
+          if (url.searchParams.has('job')) throw error;
         }
-        if (!items.some((p) => p.id === job)) throw Error('未找到此项目的可编辑工程');
-        const state = { ...model(job), items };
+        const state = {
+          ...editing,
+          items,
+          catalog,
+          logo: fs
+            .lstatSync(join(mediaDirs.brand, 'logo.png'), { throwIfNoEntry: false })
+            ?.isFile(),
+        };
         const html = read(join(root, 'templates/editor.html'))
-          .replace('EDITOR_ENTRY', '/app/' + safe(job))
+          .replace('EDITOR_ENTRY', editing ? '/app/' + safe(editing.id) : '/home.js')
           .replace('EDITOR_MODEL', () => JSON.stringify(state).replaceAll('<', '\\u003c'));
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(html);

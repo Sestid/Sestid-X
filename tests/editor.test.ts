@@ -89,7 +89,8 @@ test('编辑器仅接受同源写入，GET 和跨站请求无法触发保存、�
     body: '{}',
   });
   assert.equal(missingConfirmation.status, 400);
-  for (const url of ['/save/demo', '/export/demo', '/trash/demo']) {
+  assert.equal((await fetch(origin + '/asset/demo/manifest.json')).status, 404);
+  for (const url of ['/save/demo', '/export/demo', '/trash/demo', '/folder/demo']) {
     assert.equal((await fetch(origin + url)).status, 404);
     for (const incoming of ['https://example.com', 'null', origin]) {
       const r = await fetch(origin + url, {

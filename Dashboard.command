@@ -21,8 +21,11 @@ if ! editor_ready; then
 fi
 if ! editor_ready; then
   echo '本机编辑器未启动。仍可查看总面板，请检查端口 3698 和安装依赖。'
+  url="$PWD/projects/index.html"
+else
+  url='http://127.0.0.1:3698/?view=results'
 fi
-open -a 'Google Chrome' "$PWD/projects/index.html" || open "$PWD/projects/index.html"
+open -a 'Google Chrome' "$url" || open "$url"
 if [[ -n "$editor_pid" ]]; then
   echo '保留此窗口即可编辑视频。按 Ctrl+C 停止本次启动的编辑器。'
   trap 'kill "$editor_pid" 2>/dev/null || true' INT TERM HUP EXIT

@@ -260,7 +260,11 @@ function scan(dir: string, id: string) {
       /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(id) && Boolean(file('work/project/src/Root.tsx')),
   };
 }
-export function scanProjects(dir: string) {
+export type LibraryProject = Omit<ReturnType<typeof scan>, 'active' | 'thumb'> & {
+  active?: string;
+  thumb?: string;
+};
+export function scanProjects(dir: string): LibraryProject[] {
   return list(dir)
     .filter((e) => e.isDirectory())
     .map((e) => {

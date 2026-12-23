@@ -1,4 +1,5 @@
 import { Timeline } from './editor-timeline.tsx';
+import { Results, ProjectInfo, Mark, loadCatalog, type Catalog } from './editor-results.tsx';
 import {
   ProjectPicker,
   ExportPanel,
@@ -12,9 +13,7 @@ import { Movie, Cover } from './editor-film.ts';
 import type { Registry, Props } from './compose.ts';
 import type { Model, Task } from './editor-state.ts';
 
-const model: Model & { items: ProjectItem[] } = JSON.parse(
-  document.getElementById('data')!.textContent!,
-);
+const model: Model & Catalog = JSON.parse(document.getElementById('data')!.textContent!);
 const { id, shots, frames, items, ids } = model;
 const current = items.find((p) => p.id === id)!;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -68,6 +67,38 @@ const lastShot = shots[shots.length - 1];
 const outro = lastShot.from + lastShot.frames;
 function Editor() {
   const [projects, setProjects] = useState(items);
+  const [catalog, setCatalog] = useState(model.catalog);
+  const [reviewing, setReviewing] = useState(
+    new URLSearchParams(location.search).get('view') === 'results',
+  );
+  const [info, showInfo] = useState(false);
+  const project = catalog.find((p) => p.id === id);
+  const revision = project?.versions.find((v) => v.key === project.active);
+  const refreshId = useRef(0);
+  async function refresh() {
+    const seq = ++refreshId.current;
+    const data = await loadCatalog();
+    if (seq !== refreshId.current) return;
+    setCatalog(data.catalog);
+    setProjects(data.items);
+  }
+  function view(results: boolean) {
+    if (results === reviewing) return;
+    player.current?.pause();
+    document
+      .querySelectorAll<HTMLMediaElement>('.right audio,.results audio,.results video')
+      .forEach((m) => m.pause());
+    setReviewing(results);
+    const url = new URL(location.href);
+    if (results) url.searchParams.set('view', 'results');
+    else {
+      url.searchParams.delete('view');
+      url.hash = '';
+    }
+    url.searchParams.set('job', id);
+    window.history.replaceState(null, '', url);
+    if (results) void refresh().catch((e) => setErr(e.message));
+  }
   const [registry, setRegistry] = useState(model.props),
     [target, setTarget] = useState(ids[0]);
   const [frame, setFrame] = useState(0),
@@ -106,6 +137,8 @@ function Editor() {
       location.replace('/');
       return;
     }
+    ++refreshId.current;
+    setCatalog((list) => list.filter((p) => p.id !== item.id));
     setProjects((list) => list.filter((p) => p.id !== item.id));
     if (result.warning) setErr(result.warning);
     setNotice('项目已移到废纸篓');
@@ -233,6 +266,7 @@ function Editor() {
         if (!alive) return;
         if (pending.current) return;
         setTask(result);
+        if (result.download && !result.busy) void refresh().catch((e) => setErr(e.message));
         if (result.revision) setRev(result.revision);
         if (result.busy) timer = window.setTimeout(poll, 450);
       } catch {
@@ -254,7 +288,8 @@ function Editor() {
     };
     const hotkey = (e: KeyboardEvent) => {
       if (
-        document.querySelector('.exportDialog[open]') ||
+        reviewing ||
+        document.querySelector('dialog[open]') ||
         (e.target as Element)?.closest('.picker')
       )
         return;
@@ -352,305 +387,371 @@ function Editor() {
   const covers = ids.filter((x) => x.startsWith('Cover'));
   const voice = shot?.id;
   return (
-    <main>
+    <main className={reviewing ? 'reviewing' : ''}>
       <header>
         <div className="logo">
-          <svg width="27" height="27" viewBox="0 0 30 30" fill="#ff9959">
-            <path d="M2 11 10 2h19l-5 6H12l-2 2 17 9-8 9H0l6-6h11l2-2z" />
-          </svg>{' '}
+          {model.logo ? (
+            <img src="/brand.png" width="36" height="36" alt="" />
+          ) : (
+            <svg width="27" height="27" viewBox="0 0 30 30" fill="#ff9959">
+              <path d="M2 11 10 2h19l-5 6H12l-2 2 17 9-8 9H0l6-6h11l2-2z" />
+            </svg>
+          )}
           SESTID <em>X</em>
         </div>
-        <ProjectPicker
-          current={current}
-          items={projects}
-          disabled={saving}
-          currentBlock={
-            busy
-              ? '请等待当前任务完成。'
-              : dirty
-                ? '当前项目有未保存的修改，请先保存再删除。'
-                : undefined
-          }
-          onTrash={trash}
-          pause={() => player.current?.pause()}
-        />
+        <div className="modeSwitch group">
+          <button aria-pressed={!reviewing} onClick={() => view(false)}>
+            <Mark name="timeline" />
+            剪辑
+          </button>
+          <button aria-pressed={reviewing} onClick={() => view(true)}>
+            <Mark name="film" />
+            成片与发布
+          </button>
+        </div>
+        {!reviewing && (
+          <ProjectPicker
+            current={current}
+            items={projects}
+            disabled={saving}
+            currentBlock={
+              busy
+                ? '请等待当前任务完成。'
+                : dirty
+                  ? '当前项目有未保存的修改，请先保存再删除。'
+                  : undefined
+            }
+            onTrash={trash}
+            pause={() => player.current?.pause()}
+          />
+        )}
         <div className="status">
+          {reviewing && <span title={current.title}>剪辑中 · {current.title}　</span>}
           {saving ? '正在保存' : dirty ? '● 未保存' : notice || '已保存'} {rev && ' · ' + rev}
         </div>
-        <div className="actions">
-          <button
-            aria-label="撤销"
-            title="撤销 ⌘Z"
-            disabled={!undo.length || busy}
-            onClick={() => history(true)}
-          >
-            <Icon name="undo" />
-          </button>
-          <button
-            aria-label="重做"
-            title="重做 ⇧⌘Z"
-            disabled={!redo.length || busy}
-            onClick={() => history(false)}
-          >
-            <Icon name="redo" />
-          </button>
-        </div>
-        <button className="outline" disabled={busy || !dirty} onClick={() => commit()}>
-          <Icon name="save" />
-          保存
-        </button>
-        <ExportPanel
-          current={current}
-          task={task}
-          hasRevision={!!rev}
-          target={target}
-          saving={saving}
-          pause={() => player.current?.pause()}
-          onExport={commit}
-          dismiss={() => setTask(emptyTask)}
-        />
-      </header>
-      <aside className="left">
-        <h2>
-          {isCover ? '封面版本' : '分镜列表'}
-          <small>{isCover ? covers.length : shots.length}</small>
-        </h2>
-        <div className="list">
-          {isCover
-            ? covers.map((k) => (
-                <button
-                  key={k}
-                  className={k === target ? 'active' : ''}
-                  onClick={() => switchTo(k)}
-                >
-                  <b>{label(k)}</b>
-                  <span>{registry[k].title}</span>
-                </button>
-              ))
-            : shots.map((s, i) => (
-                <button key={s.id} className={i === index ? 'active' : ''} onClick={() => go(i)}>
-                  <div>
-                    <small>{pad(i + 1)}</small>
-                    <b>{props['heading_' + s.id] || s.headline || s.id}</b>
-                    <time>{time(s.from)}</time>
-                  </div>
-                  <span>{s.text}</span>
-                </button>
-              ))}
-          {!isCover && outro < frames && (
-            <button className={!shot ? 'active' : ''} onClick={goOutro}>
-              <div>
-                <b>品牌片尾</b>
-                <time>{time(outro)}</time>
-              </div>
+        {!reviewing && (
+          <>
+            <div className="actions">
+              <button
+                aria-label="撤销"
+                title="撤销 ⌘Z"
+                disabled={!undo.length || busy}
+                onClick={() => history(true)}
+              >
+                <Icon name="undo" />
+              </button>
+              <button
+                aria-label="重做"
+                title="重做 ⇧⌘Z"
+                disabled={!redo.length || busy}
+                onClick={() => history(false)}
+              >
+                <Icon name="redo" />
+              </button>
+            </div>
+            <button className="outline" disabled={busy || !dirty} onClick={() => commit()}>
+              <Icon name="save" />
+              保存
             </button>
-          )}
+          </>
+        )}
+        <div className="exportSlot" hidden={reviewing && !task.busy}>
+          <ExportPanel
+            current={current}
+            task={task}
+            hasRevision={!!rev}
+            target={target}
+            saving={saving}
+            pause={() => player.current?.pause()}
+            onExport={commit}
+            dismiss={() => setTask(emptyTask)}
+          />
         </div>
-      </aside>
-      <section className="center">
-        <nav>
-          <div className="group">
-            {ids
-              .filter((k) => !k.startsWith('Cover'))
-              .map((k) => (
+      </header>
+      {reviewing && (
+        <Results
+          catalog={catalog}
+          current={id}
+          refresh={refresh}
+          onEdit={(job) => {
+            if (job === id) view(false);
+            else if (dirty || busy)
+              window.open('/?job=' + encodeURIComponent(job), '_blank', 'noopener');
+            else location.href = '/?job=' + encodeURIComponent(job);
+          }}
+        />
+      )}
+      <div className="editArea" inert={reviewing}>
+        <aside className="left">
+          <h2>
+            {isCover ? '封面版本' : '分镜列表'}
+            <small>{isCover ? covers.length : shots.length}</small>
+          </h2>
+          <div className="list">
+            {isCover
+              ? covers.map((k) => (
+                  <button
+                    key={k}
+                    className={k === target ? 'active' : ''}
+                    onClick={() => switchTo(k)}
+                  >
+                    <b>{label(k)}</b>
+                    <span>{registry[k].title}</span>
+                  </button>
+                ))
+              : shots.map((s, i) => (
+                  <button key={s.id} className={i === index ? 'active' : ''} onClick={() => go(i)}>
+                    <div>
+                      <small>{pad(i + 1)}</small>
+                      <b>{props['heading_' + s.id] || s.headline || s.id}</b>
+                      <time>{time(s.from)}</time>
+                    </div>
+                    <span>{s.text}</span>
+                  </button>
+                ))}
+            {!isCover && outro < frames && (
+              <button className={!shot ? 'active' : ''} onClick={goOutro}>
+                <div>
+                  <b>品牌片尾</b>
+                  <time>{time(outro)}</time>
+                </div>
+              </button>
+            )}
+          </div>
+        </aside>
+        <section
+          className="center"
+          onPlayCapture={() => {
+            document.querySelectorAll<HTMLAudioElement>('.right audio').forEach((a) => a.pause());
+          }}
+        >
+          <nav>
+            <div className="group">
+              {ids
+                .filter((k) => !k.startsWith('Cover'))
+                .map((k) => (
+                  <button key={k} className={k === target ? 'on' : ''} onClick={() => switchTo(k)}>
+                    {label(k)}
+                  </button>
+                ))}
+              {!!covers.length && (
+                <button className={isCover ? 'on' : ''} onClick={() => switchTo(covers[0])}>
+                  封面
+                </button>
+              )}
+            </div>
+            <time>
+              {w} × {h}
+            </time>
+          </nav>
+          <div className="stage">
+            <div
+              className="canvas"
+              style={{ width: `min(100cqw, ${(100 * w) / h}cqh)`, aspectRatio: w + '/' + h }}
+            >
+              <Player
+                key={target}
+                ref={player}
+                component={isCover ? Cover : Movie}
+                inputProps={input}
+                compositionWidth={w}
+                compositionHeight={h}
+                durationInFrames={isCover ? 1 : frames}
+                fps={30}
+                initialFrame={isCover ? 0 : position.current}
+                controls={false}
+                clickToPlay={!isCover}
+                spaceKeyToPlayOrPause={false}
+                moveToBeginningWhenEnded={false}
+                style={{ width: '100%', height: '100%' }}
+                errorFallback={({ error }) => (
+                  <div className="problem">预览失败 · {error.message}</div>
+                )}
+              />
+            </div>
+          </div>
+          <footer>
+            {!isCover ? (
+              <>
+                <time>
+                  {time(frame)}
+                  <small>:{pad(frame % 30)}</small> / {time(frames)}
+                </time>
+                <div className="play">
+                  <button
+                    aria-label="上一镜"
+                    disabled={index === 0}
+                    onClick={() => go(index === -1 ? shots.length - 1 : index - 1)}
+                  >
+                    <Icon name="prev" />
+                  </button>
+                  <button
+                    className="round"
+                    aria-label={playing ? '暂停' : '播放'}
+                    onClick={() => player.current?.toggle()}
+                  >
+                    <Icon name={playing ? 'pause' : 'play'} />
+                  </button>
+                  <button
+                    aria-label="下一镜"
+                    disabled={index < 0 || (index === shots.length - 1 && outro >= frames)}
+                    onClick={() => (index === shots.length - 1 ? goOutro() : go(index + 1))}
+                  >
+                    <Icon name="next" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <span>{label(target)}</span>
+            )}
+            <button aria-label="全屏" onClick={() => player.current?.requestFullscreen()}>
+              <Icon name="full" />
+            </button>
+          </footer>
+        </section>
+        <aside
+          className="right"
+          onPlayCapture={(e) => {
+            player.current?.pause();
+            for (const audio of e.currentTarget.querySelectorAll('audio'))
+              if (audio !== e.target) audio.pause();
+          }}
+        >
+          <h2>
+            {info ? '发布资料' : '属性调整'}
+            <small>{info ? revision?.key : label(target)}</small>
+            {project && (
+              <button
+                className="inspectorSwitch"
+                aria-pressed={info}
+                onClick={() => showInfo(!info)}
+              >
+                {info ? '返回属性' : '文案与文件'}
+              </button>
+            )}
+          </h2>
+          {info && project ? (
+            <ProjectInfo key={revision?.key} project={project} revision={revision} compact />
+          ) : (
+            <>
+              <nav>
+                {(isCover ? ['画面'] : ['分镜', '画面', '声音']).map((k) => (
+                  <button key={k} className={k === tab ? 'selected' : ''} onClick={() => setTab(k)}>
+                    {k}
+                  </button>
+                ))}
+              </nav>
+              <fieldset disabled={busy} key={tab + target + (tab === '分镜' ? voice : '')}>
+                {tab === '分镜' &&
+                  (shot ? (
+                    <>
+                      <h3>
+                        第 {pad(index + 1)} 镜{' '}
+                        <time>
+                          {time(shot.from)} – {time(shot.from + shot.frames)}
+                        </time>
+                      </h3>
+                      <p className="script">{shot.text}</p>
+                      {text('heading_' + voice, '镜头标题')}
+                      {text('note_' + voice, '辅助文字')}
+                      {text('emphasis_' + voice, '字幕重点词 · 用 | 分隔')}
+                      {!('heading_' + voice in props) && (
+                        <p>旧版工程仅开放全局属性，可切到「画面」调整。</p>
+                      )}
+                      {shot.media && (
+                        <>
+                          <h3>文章素材 · {shot.media.id}</h3>
+                          {toggle('showMedia_' + voice, '显示原文素材')}
+                          {text('mediaCaption_' + voice, '素材图注')}
+                          {toggle('fillMedia_' + voice, '裁剪填满画面')}
+                          {props['fillMedia_' + voice] && (
+                            <>
+                              {slider('focusX_' + voice, '水平焦点', 0, 100, 1)}
+                              {slider('focusY_' + voice, '垂直焦点', 0, 100, 1)}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <p>品牌片尾使用工程内的原视频，可在声音面板调整音量。</p>
+                  ))}
+                {tab === '画面' && (
+                  <>
+                    {text('title', isCover ? '封面标题 · 最多两行' : '全片标题', isCover)}
+                    {color('accent', '主题色')}
+                    {!isCover && (
+                      <>
+                        {toggle('showCaptions', '显示字幕')}
+                        {color('highlightColor', '字幕重点色')}
+                      </>
+                    )}
+                    <h3>图解位置</h3>
+                    {slider('zoom', '缩放', 0.6, 1.35)}
+                    {slider('offsetX', '水平偏移', -220, 220, 1)}
+                    {slider('offsetY', '垂直偏移', -220, 220, 1)}
+                    <p>调整仅影响当前画幅的图解层。</p>
+                  </>
+                )}
+                {tab === '声音' &&
+                  ('musicEnabled' in props ? (
+                    <>
+                      {slider('voiceVolume', '旁白')}
+                      {toggle('musicEnabled', '背景音乐')}
+                      {props.musicEnabled && (
+                        <>
+                          <label className="field">
+                            配乐曲目
+                            <select
+                              value={String(props.musicTrack)}
+                              onChange={(e) => change('musicTrack', e.target.value)}
+                            >
+                              {model.tracks.map((k) => (
+                                <option key={k} value={k}>
+                                  {model.trackNames?.[k] ? model.trackNames[k] + ' · ' + k : k}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          {slider('musicVolume', '配乐音量')}
+                          {slider('duckingStrength', '旁白期间降低配乐')}
+                        </>
+                      )}
+                      {toggle('sfxEnabled', '动作音效')}
+                      {props.sfxEnabled && slider('sfxVolume', '音效音量')}
+                      {slider('outroVolume', '片尾原声')}
+                    </>
+                  ) : (
+                    <p>此工程没有独立配乐和音效轨道。</p>
+                  ))}
+              </fieldset>
+            </>
+          )}
+        </aside>
+        {isCover ? (
+          <section className="timeline timelineCovers">
+            <div className="coverOptions">
+              {covers.map((k) => (
                 <button key={k} className={k === target ? 'on' : ''} onClick={() => switchTo(k)}>
                   {label(k)}
                 </button>
               ))}
-            {!!covers.length && (
-              <button className={isCover ? 'on' : ''} onClick={() => switchTo(covers[0])}>
-                封面
-              </button>
-            )}
-          </div>
-          <time>
-            {w} × {h}
-          </time>
-        </nav>
-        <div className="stage">
-          <div
-            className="canvas"
-            style={{ width: `min(100cqw, ${(100 * w) / h}cqh)`, aspectRatio: w + '/' + h }}
-          >
-            <Player
-              key={target}
-              ref={player}
-              component={isCover ? Cover : Movie}
-              inputProps={input}
-              compositionWidth={w}
-              compositionHeight={h}
-              durationInFrames={isCover ? 1 : frames}
-              fps={30}
-              initialFrame={isCover ? 0 : position.current}
-              controls={false}
-              clickToPlay={!isCover}
-              spaceKeyToPlayOrPause={false}
-              moveToBeginningWhenEnded={false}
-              style={{ width: '100%', height: '100%' }}
-              errorFallback={({ error }) => (
-                <div className="problem">预览失败 · {error.message}</div>
-              )}
-            />
-          </div>
-        </div>
-        <footer>
-          {!isCover ? (
-            <>
-              <time>
-                {time(frame)}
-                <small>:{pad(frame % 30)}</small> / {time(frames)}
-              </time>
-              <div className="play">
-                <button
-                  aria-label="上一镜"
-                  disabled={index === 0}
-                  onClick={() => go(index === -1 ? shots.length - 1 : index - 1)}
-                >
-                  <Icon name="prev" />
-                </button>
-                <button
-                  className="round"
-                  aria-label={playing ? '暂停' : '播放'}
-                  onClick={() => player.current?.toggle()}
-                >
-                  <Icon name={playing ? 'pause' : 'play'} />
-                </button>
-                <button
-                  aria-label="下一镜"
-                  disabled={index < 0 || (index === shots.length - 1 && outro >= frames)}
-                  onClick={() => (index === shots.length - 1 ? goOutro() : go(index + 1))}
-                >
-                  <Icon name="next" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <span>{label(target)}</span>
-          )}
-          <button aria-label="全屏" onClick={() => player.current?.requestFullscreen()}>
-            <Icon name="full" />
-          </button>
-        </footer>
-      </section>
-      <aside className="right">
-        <h2>
-          属性调整<small>{label(target)}</small>
-        </h2>
-        <nav>
-          {(isCover ? ['画面'] : ['分镜', '画面', '声音']).map((k) => (
-            <button key={k} className={k === tab ? 'selected' : ''} onClick={() => setTab(k)}>
-              {k}
-            </button>
-          ))}
-        </nav>
-        <fieldset disabled={busy} key={tab + target + (tab === '分镜' ? voice : '')}>
-          {tab === '分镜' &&
-            (shot ? (
-              <>
-                <h3>
-                  第 {pad(index + 1)} 镜{' '}
-                  <time>
-                    {time(shot.from)} – {time(shot.from + shot.frames)}
-                  </time>
-                </h3>
-                <p className="script">{shot.text}</p>
-                {text('heading_' + voice, '镜头标题')}
-                {text('note_' + voice, '辅助文字')}
-                {text('emphasis_' + voice, '字幕重点词 · 用 | 分隔')}
-                {!('heading_' + voice in props) && (
-                  <p>旧版工程仅开放全局属性，可切到「画面」调整。</p>
-                )}
-                {shot.media && (
-                  <>
-                    <h3>文章素材 · {shot.media.id}</h3>
-                    {toggle('showMedia_' + voice, '显示原文素材')}
-                    {text('mediaCaption_' + voice, '素材图注')}
-                    {toggle('fillMedia_' + voice, '裁剪填满画面')}
-                    {props['fillMedia_' + voice] && (
-                      <>
-                        {slider('focusX_' + voice, '水平焦点', 0, 100, 1)}
-                        {slider('focusY_' + voice, '垂直焦点', 0, 100, 1)}
-                      </>
-                    )}
-                  </>
-                )}
-              </>
-            ) : (
-              <p>品牌片尾使用工程内的原视频，可在声音面板调整音量。</p>
-            ))}
-          {tab === '画面' && (
-            <>
-              {text('title', isCover ? '封面标题 · 最多两行' : '全片标题', isCover)}
-              {color('accent', '主题色')}
-              {!isCover && (
-                <>
-                  {toggle('showCaptions', '显示字幕')}
-                  {color('highlightColor', '字幕重点色')}
-                </>
-              )}
-              <h3>图解位置</h3>
-              {slider('zoom', '缩放', 0.6, 1.35)}
-              {slider('offsetX', '水平偏移', -220, 220, 1)}
-              {slider('offsetY', '垂直偏移', -220, 220, 1)}
-              <p>调整仅影响当前画幅的图解层。</p>
-            </>
-          )}
-          {tab === '声音' &&
-            ('musicEnabled' in props ? (
-              <>
-                {slider('voiceVolume', '旁白')}
-                {toggle('musicEnabled', '背景音乐')}
-                {props.musicEnabled && (
-                  <>
-                    <label className="field">
-                      配乐曲目
-                      <select
-                        value={String(props.musicTrack)}
-                        onChange={(e) => change('musicTrack', e.target.value)}
-                      >
-                        {model.tracks.map((k) => (
-                          <option key={k} value={k}>
-                            {model.trackNames?.[k] ? model.trackNames[k] + ' · ' + k : k}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {slider('musicVolume', '配乐音量')}
-                    {slider('duckingStrength', '旁白期间降低配乐')}
-                  </>
-                )}
-                {toggle('sfxEnabled', '动作音效')}
-                {props.sfxEnabled && slider('sfxVolume', '音效音量')}
-                {slider('outroVolume', '片尾原声')}
-              </>
-            ) : (
-              <p>此工程没有独立配乐和音效轨道。</p>
-            ))}
-        </fieldset>
-      </aside>
-      {isCover ? (
-        <section className="timeline timelineCovers">
-          <div className="coverOptions">
-            {covers.map((k) => (
-              <button key={k} className={k === target ? 'on' : ''} onClick={() => switchTo(k)}>
-                {label(k)}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : (
-        <Timeline
-          model={model}
-          props={props}
-          target={target}
-          frame={frame}
-          playing={playing}
-          busy={busy}
-          seek={seek}
-          setTab={setTab}
-          change={change}
-        />
-      )}
+            </div>
+          </section>
+        ) : (
+          <Timeline
+            model={model}
+            props={props}
+            target={target}
+            frame={frame}
+            playing={playing}
+            busy={busy}
+            seek={seek}
+            setTab={setTab}
+            change={change}
+          />
+        )}
+      </div>
       {err && (
         <div role="alert" className="message problem">
           {err}
