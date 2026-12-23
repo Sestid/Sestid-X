@@ -1,0 +1,66 @@
+{
+  "id": "mlx-community/Qwen3-ForcedAligner-0.6B-8bit",
+  "sha": "0e1a68e91d815300c7c9754b2a7639378b23db15",
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+      "size": 1519
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "23c0a2762f86d9a54775cf58057bcb87ddd329da",
+      "size": 1068
+    },
+    {
+      "rfilename": "chat_template.json",
+      "blobId": "c44736493efd71ec96218cc626904698cdb13235",
+      "size": 1161
+    },
+    {
+      "rfilename": "config.json",
+      "blobId": "6a2c723df27c38e6924a3cfc6629636b42b79311",
+      "size": 6940
+    },
+    {
+      "rfilename": "generation_config.json",
+      "blobId": "b0a540032cf7b6b5ba1438d04ab69b7e787d9b8e",
+      "size": 115
+    },
+    {
+      "rfilename": "merges.txt",
+      "blobId": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+      "size": 1671853
+    },
+    {
+      "rfilename": "model.safetensors",
+      "blobId": "14a8fbfa7a8f8b320c74ffad4ea1fa1f74b8a608",
+      "size": 1271924386,
+      "lfs": {
+        "sha256": "be19ef8ac4326d032e7673342930b14c2df30bd68c1632493b0f563e30829f91",
+        "size": 1271924386,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "model.safetensors.index.json",
+      "blobId": "a360f0d6b31173a7285457c7b99613ba2b0a0653",
+      "size": 79108
+    },
+    {
+      "rfilename": "preprocessor_config.json",
+      "blobId": "8f7f07346466d5d494ec0d4969d1c3d0190eed72",
+      "size": 330
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "3df92df83b22342e36a7b11cf9a70de2a2996bec",
+      "size": 12666
+    },
+    {
+      "rfilename": "vocab.json",
+      "blobId": "4783fe10ac3adce15ac8f358ef5462739852c569",
+      "size": 2776833
+    }
+  ]
+}

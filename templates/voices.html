@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sestid X · 同稿试听</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 70% 0%, #301b12, transparent 65%), #100e0d;
+      color: #fff5e8;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      min-height: 100vh;
+    }
+    main {
+      width: min(880px, 94%);
+      margin: auto;
+      padding: 4vh 0;
+    }
+    header,
+    nav,
+    .row,
+    button,
+    .switches,
+    label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      letter-spacing: 0.16em;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    header img {
+      width: 48px;
+    }
+    header small {
+      margin-left: auto;
+      color: #dfb594;
+      letter-spacing: 0.04em;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      margin: 20px 0;
+    }
+    article {
+      border: 1px solid #74472b;
+      border-radius: 22px;
+      padding: clamp(16px, 3vw, 30px);
+      background: linear-gradient(120deg, #331f16, #1a1513 72%);
+      box-shadow: 0 14px 50px #0003;
+    }
+    button {
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      padding: 0;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid #ffac56;
+      outline-offset: 3px;
+    }
+    #now {
+      font-size: 26px;
+      letter-spacing: 0.02em;
+    }
+    #count,
+    #time,
+    .num {
+      font:
+        14px ui-monospace,
+        monospace;
+      color: #e7b68c;
+    }
+    #time {
+      margin-left: auto;
+    }
+    #wave {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 76px;
+      position: relative;
+      margin: 12px 0;
+    }
+    #wave i {
+      flex: 1;
+      min-width: 0;
+      background: #77503b;
+      border-radius: 3px;
+    }
+    #wave i.lit {
+      background: linear-gradient(#ffc36c, #ff792c);
+    }
+    #seek {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    #wave:focus-within {
+      outline: 1px solid #ffb873;
+    }
+    #script {
+      border-top: 1px solid #ffffff17;
+      padding-top: 16px;
+      margin: 16px 0 0;
+      line-height: 1.85;
+    }
+    #script button {
+      display: inline;
+      color: #d7c7bb;
+      text-align: left;
+      margin-right: 0.32em;
+    }
+    #script .active,
+    #script button:hover {
+      color: #ffae51;
+    }
+    nav {
+      flex-wrap: wrap;
+    }
+    nav button {
+      justify-content: center;
+      min-width: 36px;
+      height: 42px;
+    }
+    svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+    }
+    #play {
+      width: 50px;
+      height: 50px;
+      border-radius: 100%;
+      color: #271309;
+      background: linear-gradient(120deg, #ffcb75, #ff8124);
+    }
+    .switches {
+      margin-left: auto;
+      color: #e1c6b2;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+    label {
+      gap: 4px;
+      cursor: pointer;
+    }
+    input {
+      accent-color: #ff9b3e;
+    }
+    #list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+    #list button {
+      padding: 18px;
+      border-radius: 13px;
+      background: #211c19;
+      border: 1px solid #3a312c;
+    }
+    #list button:hover {
+      border-color: #c07b4e;
+    }
+    #list button[aria-pressed='true'] {
+      background: #402514;
+      color: #ffb059;
+      border-color: #ff953e;
+    }
+    #list small {
+      margin-left: auto;
+      color: #ceb8a6;
+      font-variant-numeric: tabular-nums;
+    }
+    footer {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #bca592;
+    }
+    @media (max-width: 690px) {
+      #list {
+        gap: 6px;
+      }
+      #list button {
+        flex-direction: column;
+        gap: 3px;
+        padding: 10px 1px;
+        font-size: 14px;
+      }
+      #list small {
+        margin: 0;
+      }
+      .num {
+        font-size: 11px;
+      }
+      .switches {
+        margin-left: 0;
+        width: 100%;
+      }
+      nav {
+        gap: 8px;
+      }
+      #now {
+        font-size: 21px;
+      }
+      #time,
+      #count {
+        font-size: 12px;
+      }
+      #script {
+        font-size: 14px;
+      }
+      header small {
+        font-size: 11px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <img src="data:image/png;base64,BRAND_DATA" alt="" />SESTID X <small>Qwen3-TTS · 1.7B</small>
+    </header>
+    <h1>同稿试听</h1>
+    <article>
+      <div class="row">
+        <span id="count"></span><strong id="now"></strong><span id="time"></span>
+      </div>
+      <div id="wave">
+        <input type="range" id="seek" aria-label="当前音色播放进度" min="0" max="1000" value="0" />
+      </div>
+      <nav>
+        <button id="prev" aria-label="上一个音色">
+          <svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4L8 12l12 8z" /></svg>
+        </button>
+        <button id="play" aria-label="播放">
+          <svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z" /></svg>
+        </button>
+        <button id="next" aria-label="下一个音色">
+          <svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l12 8-12 8z" /></svg>
+        </button>
+        <div class="switches">
+          <label><input type="checkbox" id="same" />同句切换</label
+          ><label><input type="checkbox" id="auto" checked />连续播放</label>
+        </div>
+      </nav>
+      <div id="script"></div>
+    </article>
+    <div id="list"></div>
+    <footer>点击字幕可重听这一句。开启「同句切换」后，选择其他音色会从对应字幕开始播放。</footer>
+    <p id="error" role="alert"></p>
+    <audio preload="metadata" src="AUDIO_PATH"></audio>
+  </main>
+  <script>
+    const tracks = TRACK_DATA;
+    const $ = (id) => document.getElementById(id),
+      audio = document.querySelector('audio');
+    const pad = (n) => String(n).padStart(2, '0');
+    let selected = 0,
+      frame = 0;
+    function button(parent, text, fn) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.onclick = fn;
+      $(parent).append(b);
+      return b;
+    }
+    const choices = tracks.map((t, i) => {
+      const b = button('list', '', () => switchTo(i));
+      const n = document.createElement('span'),
+        name = document.createElement('b'),
+        s = document.createElement('small');
+      n.className = 'num';
+      n.textContent = pad(i + 1);
+      name.textContent = t.name;
+      s.textContent = t.seconds.toFixed(1) + ' s';
+      b.append(n, name, s);
+      return b;
+    });
+    function phrase() {
+      const t = tracks[selected],
+        ms = (audio.currentTime - t.start) * 1000;
+      return Math.max(
+        0,
+        t.captions.findLastIndex((c) => c.startMs <= ms + 61),
+      );
+    }
+    function switchTo(index) {
+      const i = (index + tracks.length) % tracks.length;
+      const cue = $('same').checked ? tracks[i].captions[phrase()] : null;
+      select(i);
+      listen(cue ? Math.max(0, cue.startMs / 1000 - 0.06) : 0);
+    }
+    function select(i) {
+      selected = i;
+      const t = tracks[i];
+      $('now').textContent = t.name;
+      $('count').textContent = pad(i + 1) + ' / ' + pad(tracks.length);
+      choices.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+      $('script').replaceChildren();
+      t.captions.forEach((c) =>
+        button('script', c.text, () => listen(Math.max(0, c.startMs / 1000 - 0.06))),
+      );
+      $('wave').replaceChildren($('seek'));
+      t.wave.forEach((v) => {
+        const bar = document.createElement('i');
+        bar.style.height = Math.max(5, v) + '%';
+        $('wave').append(bar);
+      });
+    }
+    function draw() {
+      const t = tracks[selected];
+      const pos = Math.max(0, Math.min(t.seconds, audio.currentTime - t.start));
+      $('time').textContent = pos.toFixed(1) + ' / ' + t.seconds.toFixed(1) + ' s';
+      $('seek').value = String((1000 * pos) / t.seconds);
+      const active = phrase();
+      Array.from($('script').children).forEach((b, j) =>
+        b.classList.toggle('active', j === active),
+      );
+      $('wave')
+        .querySelectorAll('i')
+        .forEach((bar, k) => bar.classList.toggle('lit', k < (t.wave.length * pos) / t.seconds));
+    }
+    function update() {
+      const t = tracks[selected];
+      if (!audio.paused && audio.currentTime >= t.start + t.seconds) {
+        if (!$('auto').checked) {
+          audio.pause();
+          audio.currentTime = t.start + t.seconds;
+        } else if (tracks[selected + 1] && audio.currentTime >= tracks[selected + 1].start)
+          select(tracks.findLastIndex((x) => x.start <= audio.currentTime));
+      }
+      draw();
+    }
+    function listen(offset) {
+      $('error').textContent = '';
+      if (offset !== undefined) audio.currentTime = tracks[selected].start + offset;
+      draw();
+      audio.play().catch((e) => {
+        if (e.name !== 'AbortError')
+          $('error').textContent = '无法播放，请用浏览器打开本页或播放 all.mp3。';
+      });
+    }
+    function animate() {
+      update();
+      if (!audio.paused) frame = requestAnimationFrame(animate);
+    }
+    function playState() {
+      cancelAnimationFrame(frame);
+      $('play').setAttribute('aria-label', audio.paused ? '播放' : '暂停');
+      $('play')
+        .querySelector('path')
+        .setAttribute('d', audio.paused ? 'M6 3L21 12 6 21Z' : 'M5 4h5v16H5zM14 4h5v16h-5z');
+      if (!audio.paused) animate();
+    }
+    $('play').onclick = () => {
+      if (!audio.paused) return audio.pause();
+      const t = tracks[selected];
+      if (audio.ended && $('auto').checked) {
+        select(0);
+        listen(0);
+      } else listen(audio.currentTime >= t.start + t.seconds - 0.01 ? 0 : undefined);
+    };
+    $('next').onclick = () => switchTo(selected + 1);
+    $('prev').onclick = () => switchTo(selected - 1);
+    $('seek').oninput = () => {
+      const t = tracks[selected];
+      audio.currentTime = t.start + (t.seconds * Number($('seek').value)) / 1000;
+      draw();
+    };
+    audio.onpause = audio.onplay = playState;
+    audio.ontimeupdate = update;
+    select(0);
+    draw();
+  </script>
+</html>

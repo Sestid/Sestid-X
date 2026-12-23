@@ -1,0 +1,9 @@
+{
+  "id": "paper",
+  "text": "10 页材料，每面印 1 页，单面打印需要 10 张纸，双面打印则需要 5 张纸。",
+  "platforms": [
+    "douyin"
+  ],
+  "targetSec": 15,
+  "rate": 145
+}

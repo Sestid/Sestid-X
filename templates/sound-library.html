@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sestid X · 声音素材库</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(ellipse at top left, #351e12, transparent 620px), #100f0f;
+      color: #fbefe1;
+      margin: auto;
+      width: min(1000px, 94%);
+      font:
+        15px/1.6 system-ui,
+        sans-serif;
+      padding: 34px 0;
+    }
+    header {
+      font-weight: 800;
+      letter-spacing: 0.15em;
+    }
+    em {
+      font-style: normal;
+      color: #ffad56;
+    }
+    h1 {
+      margin: 10px 0 20px;
+    }
+    small,
+    footer {
+      color: #d2bda9;
+    }
+    section {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: #302019;
+      border: 1px solid #795035;
+      box-shadow: 0 12px 30px #0004;
+      border-radius: 15px;
+      padding: 15px 20px;
+      z-index: 1;
+    }
+    section div {
+      min-width: 180px;
+      flex: 1;
+    }
+    section b {
+      font-size: 19px;
+    }
+    audio {
+      max-width: 100%;
+      height: 40px;
+      flex: 1;
+      min-width: 260px;
+    }
+    nav,
+    aside {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0;
+    }
+    button,
+    input,
+    select {
+      cursor: pointer;
+      background: #221e1b;
+      color: inherit;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid #43352b;
+      font: inherit;
+    }
+    input {
+      flex: 1;
+      min-width: 160px;
+      cursor: text;
+    }
+    button:hover,
+    button:focus-visible,
+    button[aria-pressed='true'] {
+      border-color: #f99345;
+      color: #ffb768;
+      background: #452714;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+      gap: 10px;
+    }
+    main button {
+      text-align: left;
+      padding: 16px;
+    }
+    main b {
+      font-size: 18px;
+    }
+    main small {
+      display: block;
+      font: 13px/2 monospace;
+    }
+    main span {
+      float: right;
+      color: #d5b595;
+    }
+    footer {
+      padding: 20px 2px;
+      font-size: 13px;
+    }
+    #credit {
+      display: block;
+      line-height: 1.45;
+      margin-top: 5px;
+      font-size: 11px;
+    }
+    label {
+      white-space: nowrap;
+    }
+    label input {
+      min-width: 0;
+      accent-color: #ff9a3d;
+    }
+    @media (max-width: 620px) {
+      body {
+        font-size: 13px;
+      }
+      section {
+        gap: 6px;
+      }
+      main {
+        grid-template-columns: 1fr 1fr;
+      }
+      main button {
+        padding: 10px;
+      }
+      main b {
+        font-size: 15px;
+      }
+      main small {
+        font-size: 11px;
+      }
+      nav {
+        gap: 4px;
+      }
+      nav button {
+        padding: 8px;
+      }
+    }
+  </style>
+  <header>SESTID <em>X</em></header>
+  <h1>声音素材库 <em id="total"></em></h1>
+  <section>
+    <div><b id="now">选择一条素材试听</b><small id="credit">本地播放 · 点击卡片切换</small></div>
+    <audio controls preload="none"></audio><label><input type="checkbox" id="auto" /> 连播</label>
+  </section>
+  <nav></nav>
+  <aside>
+    <input
+      type="search"
+      id="search"
+      placeholder="按名称、标签或编号查找"
+      aria-label="搜索"
+    /><select id="group" aria-label="分类"></select>
+  </aside>
+  <main></main>
+  <footer>
+    选好后可直接告诉 Codex 曲目或音效编号。素材仅在本地播放，发布前请核对授权和平台要求。
+  </footer>
+  <script>
+    const catalog = CATALOG_DATA;
+    const names = { music: '配乐', effect: '动作音效', ambient: '环境音', brand: '品牌提示' },
+      groups = {
+        epic: '电影史诗',
+        future: '未来电子',
+        mystery: '科技悬疑',
+        news: '紧张新闻',
+        documentary: '深度纪录片',
+        light: '轻松科普',
+        space: '科技空间',
+        extra: '机械环境',
+        sweep: '转场',
+        tap: '点击',
+        hit: '撞击',
+        notice: '提示',
+        scan: '扫描',
+        pop: '弹出',
+        foley: '拟音',
+        brand: '品牌',
+      };
+    const $ = (s) => document.querySelector(s),
+      player = $('audio');
+    let kind = 'music',
+      current = null,
+      filtered = [];
+    function el(tag, text, parent) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      parent.append(node);
+      return node;
+    }
+    for (const [id, label] of Object.entries(names)) {
+      const b = el('button', label + ' ' + catalog.filter((r) => r.kind === id).length, $('nav'));
+      b.dataset.kind = id;
+      b.onclick = () => {
+        kind = id;
+        $('#search').value = '';
+        reset();
+      };
+    }
+    function reset() {
+      $('nav')
+        .querySelectorAll('button')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+      const sel = $('#group');
+      sel.replaceChildren();
+      sel.add(new Option('全部分类', ''));
+      for (const id of new Set(catalog.filter((x) => x.kind === kind).map((x) => x.group)))
+        sel.add(new Option(groups[id] || id, id));
+      draw();
+    }
+    function play(r) {
+      current = r;
+      $('#now').textContent = r.title + ' · ' + r.id;
+      $('#credit').textContent = r.source + ' / ' + r.rights;
+      player.src = r.id + (r.kind === 'music' ? '.mp3' : '.wav');
+      player.play().catch((e) => {
+        if (e.name !== 'AbortError') $('#credit').textContent = '请检查本地文件或点击播放。';
+      });
+      mark();
+    }
+    function mark() {
+      document
+        .querySelectorAll('main button')
+        .forEach((b) => b.setAttribute('aria-pressed', String(current?.id === b.dataset.id)));
+    }
+    function draw() {
+      const g = $('#group').value,
+        q = $('#search').value.toLowerCase().trim(),
+        m = $('main');
+      m.replaceChildren();
+      filtered = catalog.filter(
+        (x) =>
+          x.kind === kind &&
+          (!g || g === x.group) &&
+          [x.id, x.title, groups[x.group], ...x.tags].join(' ').toLowerCase().includes(q),
+      );
+      $('#total').textContent = filtered.length + ' / ' + catalog.length;
+      for (const r of filtered) {
+        const b = el('button', '', m);
+        b.dataset.id = r.id;
+        b.onclick = () => play(r);
+        el('span', r.seconds.toFixed(2) + ' s', b);
+        el('em', '▶  ', b);
+        el('b', r.title, b);
+        el('small', r.id + ' · ' + (groups[r.group] || r.group), b);
+      }
+      if (!filtered.length) m.textContent = '当前分类没有匹配项';
+      mark();
+    }
+    player.onended = () => {
+      const i = filtered.indexOf(current);
+      if ($('#auto').checked && i >= 0 && filtered[i + 1]) play(filtered[i + 1]);
+    };
+    $('#group').onchange = $('#search').oninput = draw;
+    reset();
+  </script>
+</html>

@@ -1,0 +1,41 @@
+{
+  "name": "sestidx",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "sestidx": "node src/cli.ts",
+    "test": "node --test tests/*.test.ts",
+    "check": "tsc --noEmit",
+    "studio": "node src/cli.ts studio",
+    "pilot": "node src/pilot.ts",
+    "setup:qwen": "sh scripts/setup-qwen.sh",
+    "audition": "node src/cli.ts audition",
+    "demo": "node src/cli.ts demo"
+  },
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "@remotion/bundler": "4.0.551",
+    "@remotion/cli": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "@remotion/renderer": "4.0.551",
+    "@remotion/zod-types": "4.0.551",
+    "ipaddr.js": "2.4.0",
+    "jsdom": "26.1.0",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "remotion": "4.0.551",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^27",
+    "@types/node": "^24",
+    "@types/react": "19.2.17",
+    "prettier": "3.9.8",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT"
+}

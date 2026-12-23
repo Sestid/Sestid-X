@@ -1,0 +1,133 @@
+{
+  "title": "打印小实验",
+  "kicker": "OFFICE   /   办公常识",
+  "credit": "Sestid X   /   示意计算",
+  "theme": "diagram",
+  "coverA": "十页材料\n五张纸",
+  "coverB": "少一半纸\n怎么印？",
+  "brief": "用同样页数展示单面与双面打印的差异。",
+  "outline": [
+    "提出问题",
+    "单面用纸",
+    "翻面",
+    "回到问题"
+  ],
+  "draft": "打印十页材料，用双面只需五张纸。",
+  "conflicts": "计算前提为每面一页、不含封面和额外空页。",
+  "hooks": [
+    {
+      "text": "这摞纸，怎么少了一半？",
+      "selected": true,
+      "reason": "从眼前的变化入手。"
+    },
+    {
+      "text": "十页要几张纸？",
+      "selected": false,
+      "reason": "更像考题。"
+    },
+    {
+      "text": "打完一份文件，先别急着拿走。",
+      "selected": false,
+      "reason": "故事关联弱。"
+    }
+  ],
+  "claims": [
+    {
+      "id": "C1",
+      "refs": [
+        "S1:P1"
+      ],
+      "status": "fact",
+      "statement": "10 页内容，每面 1 页，单面 10 张，双面 5 张。",
+      "limits": "忽略封面等额外纸张。"
+    }
+  ],
+  "lines": [
+    {
+      "id": "L01",
+      "text": "这摞纸，怎么少了一半？",
+      "headline": "从十张到五张",
+      "detail": "同样的十页内容",
+      "kind": "compare",
+      "labels": [
+        "单面",
+        "双面"
+      ],
+      "values": [
+        10,
+        5
+      ],
+      "unit": "张",
+      "visual": "同样的十页内容",
+      "claimIds": [
+        "C1"
+      ]
+    },
+    {
+      "id": "L02",
+      "text": "十页材料，单面打印要十张纸。",
+      "headline": "单面打印",
+      "detail": "一张纸只用一面",
+      "kind": "evidence",
+      "labels": [
+        "10 页材料",
+        "每张印 1 页",
+        "共用 10 张纸"
+      ],
+      "visual": "一张纸只用一面",
+      "claimIds": [
+        "C1"
+      ]
+    },
+    {
+      "id": "L03",
+      "text": "换成双面，一张就能放两页。",
+      "headline": "两面都用上",
+      "detail": "翻面以后继续印",
+      "kind": "process",
+      "labels": [
+        "正面",
+        "翻转",
+        "背面"
+      ],
+      "visual": "翻面以后继续印",
+      "claimIds": [
+        "C1"
+      ]
+    },
+    {
+      "id": "L04",
+      "text": "内容没少，五张纸就够了。",
+      "headline": "只要五张纸",
+      "detail": "不改变内容的做法",
+      "kind": "network",
+      "labels": [
+        "双面",
+        "正面",
+        "背面"
+      ],
+      "visual": "不改变内容的做法",
+      "claimIds": [
+        "C1"
+      ]
+    }
+  ],
+  "posts": [
+    {
+      "platform": "douyin",
+      "titles": [
+        "这摞纸怎么少了一半？",
+        "十页内容，只要五张纸",
+        "单面打印和双面打印差多少？"
+      ],
+      "caption": "把同样的内容印到纸张正反两面。",
+      "tags": [
+        "办公技巧"
+      ],
+      "claimIds": [
+        "C1"
+      ]
+    }
+  ],
+  "focus": "双面打印"
+}
