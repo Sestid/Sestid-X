@@ -13,6 +13,7 @@ import {
   join,
   json,
   mkdir,
+  projectsRoot,
   read,
   safe,
   write,
@@ -126,8 +127,8 @@ function state(id: string, data: Record<string, unknown>) {
   write(file, m);
   return m;
 }
-export async function locked<T>(id: string, action: () => Promise<T>, recordFailure = true) {
-  const path = join(mkdir(base(id)), '.lock');
+function acquireLock(path: string) {
+  if (fs.lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) throw Error('任务锁异常');
   if (exists(path)) {
     const pid = Number(read(path));
     if (!Number.isSafeInteger(pid) || pid <= 0) throw Error('任务锁异常');
@@ -140,6 +141,26 @@ export async function locked<T>(id: string, action: () => Promise<T>, recordFail
     fs.unlinkSync(path);
   }
   fs.writeFileSync(path, String(process.pid), { flag: 'wx' });
+}
+
+// Serialize the start of a job with moving its whole folder. A restored project
+// must not carry a deletion lock into the Trash.
+export function withProjectGuard<T>(dir: string, id: string, action: () => T) {
+  const guard = join(dir, '.' + safe(id) + '.guard');
+  acquireLock(guard);
+  try {
+    return action();
+  } finally {
+    fs.unlinkSync(guard);
+  }
+}
+
+export async function locked<T>(id: string, action: () => Promise<T>, recordFailure = true) {
+  const path = withProjectGuard(mkdir(projectsRoot()), id, () => {
+    const lock = join(mkdir(base(id)), '.lock');
+    acquireLock(lock);
+    return lock;
+  });
   try {
     return await action();
   } catch (err: any) {

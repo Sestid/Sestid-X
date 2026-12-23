@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Task } from './editor-state.ts';
 
-export type ProjectItem = { id: string; title: string; poster?: string; active?: string };
+export type ProjectItem = {
+  id: string;
+  title: string;
+  poster?: string;
+  active?: string;
+  identity: string;
+};
 const paths = {
   folder: 'M2 7V5a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 3h20',
   down: 'm6 9 6 6 6-6',
   search: 'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6',
   tick: 'm5 12 5 5 9-10',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7',
   close: 'M6 6l12 12M6 18 18 6',
   minimize: 'M5 12h14',
   video: 'M3 5h18v14H3zm7 4 5 3-5 3z',
@@ -47,15 +54,93 @@ function Thumbnail({ item }: { item: ProjectItem }) {
     </span>
   );
 }
+function TrashDialog({
+  item,
+  blocked,
+  onTrash,
+  dismiss,
+}: {
+  item: ProjectItem;
+  blocked?: string;
+  onTrash: (item: ProjectItem) => Promise<void>;
+  dismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  async function confirm() {
+    if (pending || blocked) return;
+    setPending(true);
+    setError('');
+    try {
+      await onTrash(item);
+      dialog.current?.close();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '删除失败，请重试。');
+      setPending(false);
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="exportDialog trashDialog"
+      aria-labelledby="trashTitle"
+      aria-describedby="trashInfo"
+      onCancel={(e) => {
+        if (pending) e.preventDefault();
+      }}
+      onClose={dismiss}
+    >
+      <h2 id="trashTitle">
+        <Glyph name="trash" />
+        删除项目？
+      </h2>
+      <div className="exportJob">
+        <Thumbnail item={item} />
+        <span className="jobText">
+          <b>{item.title}</b>
+          <small>projects/{item.id}/</small>
+        </span>
+      </div>
+      <p id="trashInfo">
+        整个本地项目文件夹将移到废纸篓，包括工程、素材、成片和所有历史版本。清空废纸篓前可在访达中恢复。
+      </p>
+      {(blocked || error) && (
+        <p className="problem" role="alert">
+          {blocked || error}
+        </p>
+      )}
+      <div className="trashActions">
+        <button className="outline" disabled={pending} onClick={() => dialog.current?.close()}>
+          取消
+        </button>
+        <button className="trashConfirm" disabled={!!blocked || pending} onClick={confirm}>
+          {pending ? '正在移入…' : '移到废纸篓'}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export function ProjectPicker({
   items,
   current,
   disabled,
+  currentBlock,
+  onTrash,
+  pause,
 }: {
   items: ProjectItem[];
   current: ProjectItem;
   disabled: boolean;
+  currentBlock?: string;
+  onTrash: (item: ProjectItem) => Promise<void>;
+  pause: () => void;
 }) {
+  const [deleting, setDeleting] = useState<ProjectItem | null>(null);
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState(''),
     [cursor, setCursor] = useState(0);
@@ -80,7 +165,7 @@ export function ProjectPicker({
     if (item.id !== current.id) location.href = '/?job=' + encodeURIComponent(item.id);
   }
   useEffect(() => {
-    if (!open) return;
+    if (!open || deleting) return;
     search.current?.focus();
     const outside = (e: Event) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
@@ -91,7 +176,7 @@ export function ProjectPicker({
       document.removeEventListener('pointerdown', outside);
       document.removeEventListener('focusin', outside);
     };
-  }, [open]);
+  }, [open, deleting]);
   useEffect(() => {
     if (open) document.getElementById('job-option-' + cursor)?.scrollIntoView({ block: 'nearest' });
   }, [open, cursor, query]);
@@ -102,12 +187,12 @@ export function ProjectPicker({
       onKeyDown={(e) => {
         if (!open) return;
         e.stopPropagation();
-        if (e.nativeEvent.isComposing) return;
+        if (deleting || e.nativeEvent.isComposing) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           close();
         }
-        if (e.key === 'Enter' && rows[cursor]) {
+        if (e.key === 'Enter' && rows[cursor] && !(e.target as Element).closest('.trashButton')) {
           e.preventDefault();
           select(rows[cursor]);
         }
@@ -175,28 +260,43 @@ export function ProjectPicker({
           </div>
           <div className="jobList" role="listbox" id="job-list" aria-label="项目列表">
             {rows.map((item, i) => (
-              <button
-                type="button"
-                role="option"
-                key={item.id}
-                id={'job-option-' + i}
-                tabIndex={-1}
-                aria-selected={item.id === current.id}
-                className={i === cursor ? 'pointed' : ''}
-                title={item.title + ' · ' + item.id}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseMove={() => {
-                  if (cursor !== i) setCursor(i);
-                }}
-                onClick={() => select(item)}
-              >
-                <Thumbnail item={item} />
-                <span className="jobText">
-                  <b>{item.title}</b>
-                  <small>{item.id}</small>
-                </span>
-                {item.id === current.id && <Glyph name="tick" />}
-              </button>
+              <div className="jobRow" key={item.id} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  id={'job-option-' + i}
+                  tabIndex={-1}
+                  aria-selected={item.id === current.id}
+                  className={i === cursor ? 'pointed' : ''}
+                  title={item.title + ' · ' + item.id}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onMouseMove={() => {
+                    if (cursor !== i) setCursor(i);
+                  }}
+                  onClick={() => select(item)}
+                >
+                  <Thumbnail item={item} />
+                  <span className="jobText">
+                    <b>{item.title}</b>
+                    <small>{item.id}</small>
+                  </span>
+                  {item.id === current.id && <Glyph name="tick" />}
+                </button>
+                <button
+                  className="trashButton"
+                  type="button"
+                  aria-label={'删除项目 · ' + item.title + ' · ' + item.id}
+                  title="删除项目及本地文件夹"
+                  tabIndex={cursor === i ? 0 : -1}
+                  disabled={disabled}
+                  onClick={() => {
+                    pause();
+                    setDeleting(item);
+                  }}
+                >
+                  <Glyph name="trash" />
+                </button>
+              </div>
             ))}
           </div>
           {!rows.length && <div className="noJobs">没有找到匹配项目</div>}
@@ -204,6 +304,17 @@ export function ProjectPicker({
             <kbd>↑</kbd>
             <kbd>↓</kbd>选择<kbd>↵</kbd>打开<kbd>Esc</kbd>收起
           </div>
+          {deleting && (
+            <TrashDialog
+              item={deleting}
+              blocked={deleting.id === current.id ? currentBlock : undefined}
+              onTrash={async (item) => {
+                await onTrash(item);
+                setCursor(Math.max(0, Math.min(cursor, rows.length - 2)));
+              }}
+              dismiss={() => setDeleting(null)}
+            />
+          )}
         </div>
       )}
     </div>

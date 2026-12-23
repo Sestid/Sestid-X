@@ -260,14 +260,57 @@
         scrollbar-color: #484950 transparent;
         overscroll-behavior: contain;
       }
-      .jobList button {
+      .jobRow {
+        position: relative;
+      }
+      .jobRow [role='option'] {
         width: 100%;
-        padding: 8px 10px;
+        padding: 8px 46px 8px 10px;
         justify-content: flex-start;
         gap: 12px;
         min-height: 60px;
         border: 1px solid transparent;
         text-align: left;
+      }
+      .jobRow [role='option'] > svg {
+        position: absolute;
+        right: 12px;
+      }
+      .jobRow .trashButton {
+        position: absolute;
+        top: 50%;
+        right: 7px;
+        transform: translateY(-50%);
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        background: #ff756a16;
+        color: #ff968d;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.12s,
+          background 0.15s;
+      }
+      .jobRow:is(:hover, :focus-within) .trashButton {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .jobRow:is(:hover, :focus-within) [role='option'] > svg {
+        visibility: hidden;
+      }
+      .jobRow .trashButton:hover:not(:disabled) {
+        background: #ff756a38;
+        color: #ffb4aa;
+      }
+      @media (hover: none) {
+        .jobRow .trashButton {
+          opacity: 1;
+          pointer-events: auto;
+        }
+        .jobRow [role='option'] > svg {
+          display: none;
+        }
       }
       .jobList button[aria-selected='true'] {
         color: #ffb980;
@@ -957,6 +1000,36 @@
       }
       .exportJob .jobText b {
         font-size: 15px;
+      }
+      .trashDialog h2 {
+        justify-content: flex-start;
+        gap: 9px;
+      }
+      .trashDialog h2 svg {
+        color: #ff968d;
+      }
+      .trashDialog .jobText b,
+      .trashDialog .jobText small {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .trashDialog p {
+        font-size: 13px;
+        line-height: 1.7;
+      }
+      .trashActions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .trashConfirm {
+        background: #ff8b80;
+        color: #2a0c09;
+        font-weight: 650;
+      }
+      .trashConfirm:hover:not(:disabled) {
+        background: #ffa59c;
       }
       .exportChoice {
         width: 100%;

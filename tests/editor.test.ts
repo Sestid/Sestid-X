@@ -71,7 +71,7 @@ test('对磁盘工程保存并重开，另一窗口或 Studio 已写入时拒绝
   assert.throws(() => regularPath(dir, 'shortcut'), /符号链接/);
   assert.ok((await bundleUI(dir)).length > 0);
 });
-test('编辑器仅接受同源写入，GET 和跨站请求无法触发保存或导出', async (t) => {
+test('编辑器仅接受同源写入，GET 和跨站请求无法触发保存、导出或删除', async (t) => {
   const server = editorServer();
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -83,7 +83,13 @@ test('编辑器仅接受同源写入，GET 和跨站请求无法触发保存或�
   assert.ok(address && typeof address !== 'string');
   const origin = 'http://127.0.0.1:' + address.port;
   assert.equal((await fetch(origin + '/health')).status, 200);
-  for (const url of ['/save/demo', '/export/demo']) {
+  const missingConfirmation = await fetch(origin + '/trash/demo', {
+    method: 'POST',
+    headers: { Origin: origin, 'Content-Type': 'application/json', 'X-Sestidx': 'editor' },
+    body: '{}',
+  });
+  assert.equal(missingConfirmation.status, 400);
+  for (const url of ['/save/demo', '/export/demo', '/trash/demo']) {
     assert.equal((await fetch(origin + url)).status, 404);
     for (const incoming of ['https://example.com', 'null', origin]) {
       const r = await fetch(origin + url, {

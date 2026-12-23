@@ -20,9 +20,9 @@ const current = items.find((p) => p.id === id)!;
 const pad = (n: number) => String(n).padStart(2, '0');
 const time = (frame: number) =>
   pad(Math.floor(frame / 1800)) + ':' + pad(Math.floor(frame / 30) % 60);
-async function api(route: string, data?: unknown) {
+async function api(route: string, data?: unknown, job = id) {
   const response = await fetch(
-    '/' + route + '/' + id,
+    '/' + route + '/' + encodeURIComponent(job),
     data
       ? {
           method: 'POST',
@@ -67,6 +67,7 @@ const emptyTask: Task = { busy: false, note: '' };
 const lastShot = shots[shots.length - 1];
 const outro = lastShot.from + lastShot.frames;
 function Editor() {
+  const [projects, setProjects] = useState(items);
   const [registry, setRegistry] = useState(model.props),
     [target, setTarget] = useState(ids[0]);
   const [frame, setFrame] = useState(0),
@@ -97,6 +98,18 @@ function Editor() {
     [registry, saved],
   );
   const busy = saving || task.busy;
+  async function trash(item: ProjectItem) {
+    const result = await api('trash', { identity: item.identity, confirm: item.id }, item.id);
+    if (result.removed !== item.id) throw Error('未能确认删除结果，请刷新列表后核对。');
+    if (item.id === id) {
+      if (result.warning) window.alert(result.warning);
+      location.replace('/');
+      return;
+    }
+    setProjects((list) => list.filter((p) => p.id !== item.id));
+    if (result.warning) setErr(result.warning);
+    setNotice('项目已移到废纸篓');
+  }
   function switchTo(k: string) {
     if (k === target) return;
     player.current?.pause();
@@ -347,7 +360,20 @@ function Editor() {
           </svg>{' '}
           SESTID <em>X</em>
         </div>
-        <ProjectPicker current={current} items={items} disabled={saving} />
+        <ProjectPicker
+          current={current}
+          items={projects}
+          disabled={saving}
+          currentBlock={
+            busy
+              ? '请等待当前任务完成。'
+              : dirty
+                ? '当前项目有未保存的修改，请先保存再删除。'
+                : undefined
+          }
+          onTrash={trash}
+          pause={() => player.current?.pause()}
+        />
         <div className="status">
           {saving ? '正在保存' : dirty ? '● 未保存' : notice || '已保存'} {rev && ' · ' + rev}
         </div>

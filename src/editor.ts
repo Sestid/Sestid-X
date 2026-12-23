@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { build } from 'esbuild';
 import fs from 'node:fs';
 import { relative, extname } from 'node:path';
-import { scanProjects } from './dashboard.ts';
+import { buildDashboard, scanProjects } from './dashboard.ts';
+import { projectIdentity, trashProject } from './editor-delete.ts';
 import { join, root, read, base, safe, projectsRoot } from './io.ts';
 import { locked } from './workflow.ts';
 import { targets } from './compose.ts';
@@ -172,8 +173,24 @@ export function editorServer() {
         )
           return send({ error: '无效来源' }, 403);
         const data = await body(req);
-        const project = projectPath(id);
         if (tasks.get(id)?.busy) throw Error('正在导出，请稍后再试');
+        if (route === 'trash') {
+          if (!id || extra.length || data?.confirm !== id)
+            return send({ error: '请确认要删除的项目' }, 400);
+          const dir = projectsRoot();
+          trashProject(dir, id, data.identity);
+          tasks.delete(id);
+          try {
+            buildDashboard(dir);
+          } catch {
+            return send({
+              removed: id,
+              warning: '项目已移到废纸篓，更新总面板失败，请重新运行 Dashboard.command。',
+            });
+          }
+          return send({ removed: id });
+        }
+        const project = projectPath(id);
         if (route === 'save') {
           const result = await locked(
             id,
@@ -201,10 +218,12 @@ export function editorServer() {
       if (!['GET', 'HEAD'].includes(req.method || '')) return send({ error: '无效操作' }, 405);
       if (route === 'health') return send({ app: 'sestidx-editor' });
       if (route === '') {
-        const items = scanProjects(projectsRoot())
+        const dir = projectsRoot();
+        const items = scanProjects(dir)
           .filter((p): p is Extract<typeof p, { active: unknown }> => p.studio && 'active' in p)
           .map(({ id, title, active, thumb }) => ({
             id,
+            identity: projectIdentity(dir, id),
             title,
             active,
             poster: thumb?.endsWith('/08-export/covers/16x9-A.jpg')
