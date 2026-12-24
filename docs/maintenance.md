@@ -26,9 +26,11 @@
 
 ### 在线体验
 
-[GitHub Pages 体验站](https://sestid.github.io/Sestid-X/) 与本地编辑器复用同一套界面。执行 `node scripts/build-pages.mjs` 会在 `.cache/pages/` 生成独立站点，终端会打印具体目录。构建器仅从公开示例和已登记校验值的展示素材生成案例，不读取个人项目库。可用 `node --test tests/pages.test.mjs` 检查页面和资源清单。
+[GitHub Pages 体验站](https://sestid.github.io/Sestid-X/) 与本地编辑器共用编辑界面、时间轴、属性校验、Remotion 合成模板、配乐和音效逻辑。Pages 使用浏览器存储和浏览器渲染，本地版保存到项目文件并由本机服务渲染。旧版单视频草稿保留在原存储键中，不会套用到新工程。
 
-普通推送不会发布站点。获得发布授权后，在 GitHub Actions 里对已检查的 `main` 运行 **Publish editor demo**。完成后验证项目库、案例切换、播放、保存和刷新。更新公开成片时同步核对画幅、帧数和示例章节。
+用 Node 24、FFmpeg 和 ffprobe 执行 `node scripts/build-pages.mjs`。终端打印本次独立站点目录。构建器只从校验通过的公开成片截取图片和无声视频，按 `examples/pages.json` 的时码与分镜组装示例。六个旁白 MP3 均为 Qwen3-TTS 预设音色，时码由本地强制对齐生成。配乐、音效和片尾由演示素材脚本在临时目录生成，构建过程不加载个人资料库。替换语音时重新核对脚本、时码、元数据及文件摘要。
+
+普通推送不会发布站点。获得发布授权后，在 GitHub Actions 对已检查的 `main` 运行 **Publish editor demo**。部署前执行 `node --test tests/pages.test.mjs` 核对站点清单、音频波形、素材、草稿和七条轨道。发布后验证切换项目、静音、刷新、横竖屏和导出。回退可通过新提交恢复上个版本的源码和对应示例，复测后再手动发布。
 
 ### 公开仓库检查
 

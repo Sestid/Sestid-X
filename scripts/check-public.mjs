@@ -27,6 +27,19 @@ const top = new Set([
 ]);
 // Only these exact, reviewed demo files may be binary. A replacement needs a fresh review.
 const demoMedia = new Map([
+  // Public scripts narrated with Qwen stock voices, never cloned recordings.
+  ['examples/orbit-voice.mp3', '8bb89cce6c48b64de594601edfae8eb1102aa3f7664084db63adfdbabce32f81'],
+  ['examples/frames-voice.mp3', 'c50039281bd74327479513ef72dc9cdf81cf2da8a4fdbbe8ce7269c112c1842d'],
+  ['examples/bridge-voice.mp3', '73ff72f05e1a2f4ea1a3faee4539dd273cd860d836978c5de910a300d5c3b1b9'],
+  [
+    'examples/biosphere-voice.mp3',
+    'ebdb2465ff015b00f6e3a72694adfb4c10e9eae66b00bbae19855f8d1bc6563b',
+  ],
+  ['examples/skills-voice.mp3', '14e73ca855c36deade674910c532e79ffa246089d9043380b9c484b505de8432'],
+  [
+    'examples/starship-voice.mp3',
+    'e7ce9d1e2e4c5d45acd31d08d9bd716f3e2890a6f30e96ed9accc01ae49ae120',
+  ],
   ['docs/readme/choices.webp', '6c7b1f02a82bec4d77068019aaeb699a539cfffed7c4f716e91568a7361b5f91'],
   ['docs/readme/dashboard.webp', 'a1f7b57440c1ee3ab62a4bf816c9f99fce0f0034907772d5c9962ff2b699c318'],
   ['docs/readme/editor.webp', '7b245a944c6f3ecf861c3e3bed79ffe552e728f5513f3308746fa6b344e2e15b'],

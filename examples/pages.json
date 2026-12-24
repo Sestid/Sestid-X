@@ -1,0 +1,946 @@
+{
+  "orbit": {
+    "speaker": "Uncle_Fu",
+    "timeline": [
+      {
+        "id": "L1",
+        "text": "撞了这一下，小行星绕一圈",
+        "from": 0,
+        "frames": 100,
+        "headline": "撞击实验",
+        "highlights": [
+          "小行星"
+        ]
+      },
+      {
+        "id": "L2",
+        "text": "快了半个多小时。",
+        "from": 100,
+        "frames": 63,
+        "headline": "33 分 15 秒",
+        "highlights": [
+          "半个多小时"
+        ]
+      },
+      {
+        "id": "L3",
+        "text": "隔着这么远，怎么给它计时？",
+        "from": 163,
+        "frames": 96,
+        "headline": "看它变暗",
+        "highlights": [
+          "计时"
+        ]
+      },
+      {
+        "id": "L4",
+        "text": "看同一种变暗的信号，隔多久再出现。",
+        "from": 259,
+        "frames": 131,
+        "headline": "一圈的时间",
+        "highlights": [
+          "变暗"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "text": "撞了这一下，小行星绕一圈",
+        "startMs": 125,
+        "endMs": 3315
+      },
+      {
+        "text": "快了半个多小时。",
+        "startMs": 3325,
+        "endMs": 5075
+      },
+      {
+        "text": "隔着这么远，怎么给它计时？",
+        "startMs": 5405,
+        "endMs": 7955
+      },
+      {
+        "text": "看同一种变暗的信号，",
+        "startMs": 8605,
+        "endMs": 10995
+      },
+      {
+        "text": "隔多久再出现。",
+        "startMs": 11245,
+        "endMs": 12755
+      }
+    ],
+    "totalFrames": 390,
+    "style": "epic",
+    "media": [
+      {
+        "index": 0,
+        "at": 0.3,
+        "kind": "video",
+        "source": "orbit",
+        "caption": "撞击瞬间 · 轨道示意"
+      },
+      {
+        "index": 1,
+        "at": 5,
+        "kind": "image",
+        "source": "orbit",
+        "caption": "双小行星系统"
+      },
+      {
+        "index": 2,
+        "at": 7.9,
+        "kind": "image",
+        "source": "orbit",
+        "caption": "亮度曲线"
+      }
+    ]
+  },
+  "frames": {
+    "speaker": "Serena",
+    "timeline": [
+      {
+        "id": "L1",
+        "text": "画面翻倍，视频也会变长吗？",
+        "from": 0,
+        "frames": 95,
+        "headline": "多一倍画面",
+        "highlights": [
+          "翻倍"
+        ]
+      },
+      {
+        "id": "L2",
+        "text": "拿这段十五秒的小行星动画来说。",
+        "from": 95,
+        "frames": 94,
+        "headline": "先看这段动画",
+        "highlights": [
+          "十五秒"
+        ]
+      },
+      {
+        "id": "L3",
+        "text": "每秒三十帧，十五秒就是四百五十帧。",
+        "from": 189,
+        "frames": 129,
+        "headline": "450 帧",
+        "highlights": [
+          "四百五十帧"
+        ]
+      },
+      {
+        "id": "L4",
+        "text": "换成每秒六十帧，一共九百帧。",
+        "from": 318,
+        "frames": 88,
+        "headline": "900 帧",
+        "highlights": [
+          "九百帧"
+        ]
+      },
+      {
+        "id": "L5",
+        "text": "变的是每秒有多少张画面，片子还是十五秒。",
+        "from": 406,
+        "frames": 124,
+        "headline": "还是 15 秒",
+        "highlights": [
+          "十五秒"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "text": "画面翻倍，视频也会变长吗？",
+        "startMs": 185,
+        "endMs": 2655
+      },
+      {
+        "text": "拿这段十五秒的小行星动画来说。",
+        "startMs": 3145,
+        "endMs": 5935
+      },
+      {
+        "text": "每秒三十帧，",
+        "startMs": 6265,
+        "endMs": 7615
+      },
+      {
+        "text": "十五秒就是四百五十帧。",
+        "startMs": 7785,
+        "endMs": 10095
+      },
+      {
+        "text": "换成每秒六十帧，一共九百帧。",
+        "startMs": 10585,
+        "endMs": 13375
+      },
+      {
+        "text": "变的是每秒有多少张画面，",
+        "startMs": 13515,
+        "endMs": 15745
+      },
+      {
+        "text": "片子还是十五秒。",
+        "startMs": 16155,
+        "endMs": 17425
+      }
+    ],
+    "totalFrames": 530,
+    "style": "future",
+    "media": [
+      {
+        "index": 0,
+        "at": 3,
+        "kind": "image",
+        "source": "frames",
+        "caption": "每秒画面数对比"
+      },
+      {
+        "index": 1,
+        "at": 0.3,
+        "kind": "video",
+        "source": "orbit",
+        "caption": "小行星动画节选"
+      },
+      {
+        "index": 3,
+        "at": 12.8,
+        "kind": "image",
+        "source": "frames",
+        "caption": "相同时长 · 两档帧率"
+      }
+    ]
+  },
+  "bridge": {
+    "speaker": "Vivian",
+    "timeline": [
+      {
+        "id": "L1",
+        "text": "这座桥的水，怎么流早了？",
+        "from": 0,
+        "frames": 114,
+        "headline": "水为什么流早了？",
+        "highlights": [
+          "水"
+        ]
+      },
+      {
+        "id": "L2",
+        "text": "看桥肩，画面已经给出了答案。",
+        "from": 114,
+        "frames": 123,
+        "headline": "先看桥肩",
+        "highlights": [
+          "桥肩"
+        ]
+      },
+      {
+        "id": "L3",
+        "text": "可旁白还没讲到这里。",
+        "from": 237,
+        "frames": 67,
+        "headline": "再听旁白",
+        "highlights": [
+          "旁白"
+        ]
+      },
+      {
+        "id": "L4",
+        "text": "做动画，先把讲解拆成一个个动作。",
+        "from": 304,
+        "frames": 112,
+        "headline": "拆成动作",
+        "highlights": [
+          "动作"
+        ]
+      },
+      {
+        "id": "L5",
+        "text": "说到桥洞，画面再把它圈出来。",
+        "from": 416,
+        "frames": 110,
+        "headline": "先圈出桥洞",
+        "highlights": [
+          "桥洞"
+        ]
+      },
+      {
+        "id": "L6",
+        "text": "说到水流，再让水动起来。",
+        "from": 526,
+        "frames": 96,
+        "headline": "再让水流动",
+        "highlights": [
+          "水流"
+        ]
+      },
+      {
+        "id": "L7",
+        "text": "关掉声音看一遍，再打开声音听一遍。",
+        "from": 622,
+        "frames": 127,
+        "headline": "两遍检查",
+        "highlights": [
+          "声音"
+        ]
+      },
+      {
+        "id": "L8",
+        "text": "画面和讲解，得踩在同一个点上。",
+        "from": 749,
+        "frames": 105,
+        "headline": "对齐节奏",
+        "highlights": [
+          "同一个点"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "text": "这座桥的水，怎么流早了？",
+        "startMs": 185,
+        "endMs": 2975
+      },
+      {
+        "text": "看桥肩，画面已经给出了答案。",
+        "startMs": 3785,
+        "endMs": 6815
+      },
+      {
+        "text": "可旁白还没讲到这里。",
+        "startMs": 7865,
+        "endMs": 9695
+      },
+      {
+        "text": "做动画，先把讲解拆成一个个动作。",
+        "startMs": 10105,
+        "endMs": 13775
+      },
+      {
+        "text": "说到桥洞，画面再把它圈出来。",
+        "startMs": 13835,
+        "endMs": 17025
+      },
+      {
+        "text": "说到水流，再让水动起来。",
+        "startMs": 17515,
+        "endMs": 20305
+      },
+      {
+        "text": "关掉声音看一遍，",
+        "startMs": 20715,
+        "endMs": 22385
+      },
+      {
+        "text": "再打开声音听一遍。",
+        "startMs": 22715,
+        "endMs": 24545
+      },
+      {
+        "text": "画面和讲解，得踩在同一个点上。",
+        "startMs": 24955,
+        "endMs": 28225
+      }
+    ],
+    "totalFrames": 854,
+    "style": "documentary",
+    "media": [
+      {
+        "index": 0,
+        "at": 2,
+        "kind": "image",
+        "source": "bridge",
+        "caption": "赵州桥动画示例"
+      },
+      {
+        "index": 1,
+        "at": 3.5,
+        "kind": "video",
+        "source": "bridge",
+        "caption": "桥肩局部演示"
+      },
+      {
+        "index": 4,
+        "at": 1.7,
+        "kind": "image",
+        "source": "bridge",
+        "caption": "标记位置"
+      },
+      {
+        "index": 5,
+        "at": 5.6,
+        "kind": "video",
+        "source": "bridge",
+        "caption": "过水动画节选"
+      },
+      {
+        "index": 6,
+        "at": 32,
+        "kind": "image",
+        "source": "bridge",
+        "caption": "画面与声音"
+      }
+    ]
+  },
+  "biosphere": {
+    "speaker": "Uncle_Fu",
+    "timeline": [
+      {
+        "id": "L1",
+        "text": "封闭的生态系统里，氧气去哪了？",
+        "from": 0,
+        "frames": 124,
+        "headline": "氧气去哪了？",
+        "highlights": [
+          "氧气"
+        ]
+      },
+      {
+        "id": "L2",
+        "text": "生物圈二号里，明明种着很多植物。",
+        "from": 124,
+        "frames": 101,
+        "headline": "封闭生态系统",
+        "highlights": [
+          "生物圈二号"
+        ]
+      },
+      {
+        "id": "L3",
+        "text": "白天，植物靠光合作用释放氧气。",
+        "from": 225,
+        "frames": 117,
+        "headline": "释放氧气",
+        "highlights": [
+          "光合作用"
+        ]
+      },
+      {
+        "id": "L4",
+        "text": "但土壤里，还有一群看不见的居民。",
+        "from": 342,
+        "frames": 112,
+        "headline": "土壤里的居民",
+        "highlights": [
+          "土壤"
+        ]
+      },
+      {
+        "id": "L5",
+        "text": "微生物分解有机物，也在消耗氧气。",
+        "from": 454,
+        "frames": 113,
+        "headline": "微生物的呼吸",
+        "highlights": [
+          "微生物"
+        ]
+      },
+      {
+        "id": "L6",
+        "text": "如果消耗持续超过补充，",
+        "from": 567,
+        "frames": 86,
+        "headline": "消耗超过补充",
+        "highlights": [
+          "超过"
+        ]
+      },
+      {
+        "id": "L7",
+        "text": "空气里的氧气就会越来越少。",
+        "from": 653,
+        "frames": 99,
+        "headline": "氧气越来越少",
+        "highlights": [
+          "越来越少"
+        ]
+      },
+      {
+        "id": "L8",
+        "text": "看一个系统，得把两头的账一起算。",
+        "from": 752,
+        "frames": 102,
+        "headline": "算清两笔账",
+        "highlights": [
+          "两头"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "text": "封闭的生态系统里，氧气去哪了？",
+        "startMs": 185,
+        "endMs": 3695
+      },
+      {
+        "text": "生物圈二号里，",
+        "startMs": 4105,
+        "endMs": 5535
+      },
+      {
+        "text": "明明种着很多植物。",
+        "startMs": 5545,
+        "endMs": 7295
+      },
+      {
+        "text": "白天，植物靠光合作用释放氧气。",
+        "startMs": 7465,
+        "endMs": 11055
+      },
+      {
+        "text": "但土壤里，",
+        "startMs": 11385,
+        "endMs": 12415
+      },
+      {
+        "text": "还有一群看不见的居民。",
+        "startMs": 12505,
+        "endMs": 14975
+      },
+      {
+        "text": "微生物分解有机物，",
+        "startMs": 15115,
+        "endMs": 16875
+      },
+      {
+        "text": "也在消耗氧气。",
+        "startMs": 16875,
+        "endMs": 18465
+      },
+      {
+        "text": "如果消耗持续超过补充，",
+        "startMs": 18875,
+        "endMs": 21425
+      },
+      {
+        "text": "空气里的氧气就会越来越少。",
+        "startMs": 21755,
+        "endMs": 24545
+      },
+      {
+        "text": "看一个系统，",
+        "startMs": 25035,
+        "endMs": 26145
+      },
+      {
+        "text": "得把两头的账一起算。",
+        "startMs": 26235,
+        "endMs": 28305
+      }
+    ],
+    "totalFrames": 854,
+    "style": "mystery",
+    "media": [
+      {
+        "index": 0,
+        "at": 2,
+        "kind": "image",
+        "source": "biosphere",
+        "caption": "实验舱示意"
+      },
+      {
+        "index": 1,
+        "at": 5,
+        "kind": "video",
+        "source": "biosphere",
+        "caption": "封闭环境"
+      },
+      {
+        "index": 2,
+        "at": 22,
+        "kind": "image",
+        "source": "biosphere",
+        "caption": "植物与土壤"
+      },
+      {
+        "index": 3,
+        "at": 24,
+        "kind": "image",
+        "source": "biosphere",
+        "caption": "根系剖面"
+      },
+      {
+        "index": 4,
+        "at": 26,
+        "kind": "video",
+        "source": "biosphere",
+        "caption": "微生物示意"
+      },
+      {
+        "index": 6,
+        "at": 12,
+        "kind": "image",
+        "source": "biosphere",
+        "caption": "氧气含量仪表"
+      }
+    ]
+  },
+  "skills": {
+    "speaker": "Serena",
+    "timeline": [
+      {
+        "id": "L1",
+        "text": "每周写周报，都得再讲一遍格式吗？",
+        "from": 0,
+        "frames": 119,
+        "headline": "周报又要重写？",
+        "highlights": [
+          "格式"
+        ]
+      },
+      {
+        "id": "L2",
+        "text": "试试把规则和范例放在一起。",
+        "from": 119,
+        "frames": 96,
+        "headline": "规则和范例",
+        "highlights": [
+          "范例"
+        ]
+      },
+      {
+        "id": "L3",
+        "text": "先写清楚，周报要给谁看。",
+        "from": 215,
+        "frames": 89,
+        "headline": "写给谁看？",
+        "highlights": [
+          "谁"
+        ]
+      },
+      {
+        "id": "L4",
+        "text": "再放一份你满意的周报当样板。",
+        "from": 304,
+        "frames": 88,
+        "headline": "给一份样板",
+        "highlights": [
+          "样板"
+        ]
+      },
+      {
+        "id": "L5",
+        "text": "比如，先讲进展，再列风险。",
+        "from": 392,
+        "frames": 110,
+        "headline": "先讲进展",
+        "highlights": [
+          "进展"
+        ]
+      },
+      {
+        "id": "L6",
+        "text": "这周只要补上新的工作记录，",
+        "from": 502,
+        "frames": 67,
+        "headline": "补充新记录",
+        "highlights": [
+          "记录"
+        ]
+      },
+      {
+        "id": "L7",
+        "text": "就可以按相同的结构整理初稿。",
+        "from": 569,
+        "frames": 94,
+        "headline": "复用结构",
+        "highlights": [
+          "结构"
+        ]
+      },
+      {
+        "id": "L8",
+        "text": "最后，记得亲自核对数字和日期。",
+        "from": 663,
+        "frames": 95,
+        "headline": "核对数字和日期",
+        "highlights": [
+          "核对"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "text": "每周写周报，",
+        "startMs": 185,
+        "endMs": 1625
+      },
+      {
+        "text": "都得再讲一遍格式吗？",
+        "startMs": 1625,
+        "endMs": 3535
+      },
+      {
+        "text": "试试把规则和范例放在一起。",
+        "startMs": 3945,
+        "endMs": 6575
+      },
+      {
+        "text": "先写清楚，周报要给谁看。",
+        "startMs": 7145,
+        "endMs": 9615
+      },
+      {
+        "text": "再放一份你满意的周报当样板。",
+        "startMs": 10105,
+        "endMs": 12895
+      },
+      {
+        "text": "比如，先讲进展，再列风险。",
+        "startMs": 13035,
+        "endMs": 15665
+      },
+      {
+        "text": "这周只要补上新的工作记录，",
+        "startMs": 16715,
+        "endMs": 18865
+      },
+      {
+        "text": "就可以按相同的结构整理初稿。",
+        "startMs": 18955,
+        "endMs": 21265
+      },
+      {
+        "text": "最后，记得亲自核对数字和日期。",
+        "startMs": 22075,
+        "endMs": 25025
+      }
+    ],
+    "totalFrames": 758,
+    "style": "light",
+    "media": [
+      {
+        "index": 0,
+        "at": 2,
+        "kind": "image",
+        "source": "skills",
+        "caption": "周报写作流程"
+      },
+      {
+        "index": 1,
+        "at": 16.7,
+        "kind": "video",
+        "source": "skills",
+        "caption": "规则与模板"
+      },
+      {
+        "index": 3,
+        "at": 18,
+        "kind": "image",
+        "source": "skills",
+        "caption": "文档样例"
+      },
+      {
+        "index": 4,
+        "at": 12,
+        "kind": "image",
+        "source": "skills",
+        "caption": "核对事项"
+      },
+      {
+        "index": 5,
+        "at": 7,
+        "kind": "image",
+        "source": "skills",
+        "caption": "本周工作清单"
+      },
+      {
+        "index": 7,
+        "at": 47,
+        "kind": "image",
+        "source": "skills",
+        "caption": "下周复用"
+      }
+    ]
+  },
+  "starship": {
+    "speaker": "Dylan",
+    "timeline": [
+      {
+        "id": "L1",
+        "text": "火箭飞回来，就能省下九成九的钱吗？",
+        "from": 0,
+        "frames": 126,
+        "headline": "真能省 99%？",
+        "highlights": [
+          "九成九"
+        ]
+      },
+      {
+        "id": "L2",
+        "text": "先把回收和复用分开看。",
+        "from": 126,
+        "frames": 94,
+        "headline": "回收 ≠ 复用",
+        "highlights": [
+          "复用"
+        ]
+      },
+      {
+        "id": "L3",
+        "text": "助推器和飞船，是两笔不同的账。",
+        "from": 220,
+        "frames": 115,
+        "headline": "两笔账",
+        "highlights": [
+          "助推器"
+        ]
+      },
+      {
+        "id": "L4",
+        "text": "飞回来之后，要检查，还要维护。",
+        "from": 335,
+        "frames": 102,
+        "headline": "检查与维护",
+        "highlights": [
+          "维护"
+        ]
+      },
+      {
+        "id": "L5",
+        "text": "能不能再次起飞，要花多少钱？",
+        "from": 437,
+        "frames": 96,
+        "headline": "再飞一次",
+        "highlights": [
+          "多少钱"
+        ]
+      },
+      {
+        "id": "L6",
+        "text": "每一件硬件，又能用上几次？",
+        "from": 533,
+        "frames": 96,
+        "headline": "能飞几次？",
+        "highlights": [
+          "几次"
+        ]
+      },
+      {
+        "id": "L7",
+        "text": "这些问题，都影响下一次发射的成本。",
+        "from": 629,
+        "frames": 113,
+        "headline": "每次发射的成本",
+        "highlights": [
+          "成本"
+        ]
+      },
+      {
+        "id": "L8",
+        "text": "只看回收画面，还算不出省了多少钱。",
+        "from": 742,
+        "frames": 104,
+        "headline": "回收只是第一步",
+        "highlights": [
+          "回收"
+        ]
+      }
+    ],
+    "captions": [
+      {
+        "text": "火箭飞回来，",
+        "startMs": 105,
+        "endMs": 1375
+      },
+      {
+        "text": "就能省下九成九的钱吗？",
+        "startMs": 1385,
+        "endMs": 3695
+      },
+      {
+        "text": "先把回收和复用分开看。",
+        "startMs": 4185,
+        "endMs": 6895
+      },
+      {
+        "text": "助推器和飞船，是两笔不同的账。",
+        "startMs": 7305,
+        "endMs": 10735
+      },
+      {
+        "text": "飞回来之后，要检查，还要维护。",
+        "startMs": 11145,
+        "endMs": 14495
+      },
+      {
+        "text": "能不能再次起飞，要花多少钱？",
+        "startMs": 14555,
+        "endMs": 17185
+      },
+      {
+        "text": "每一件硬件，又能用上几次？",
+        "startMs": 17755,
+        "endMs": 20305
+      },
+      {
+        "text": "这些问题，",
+        "startMs": 20955,
+        "endMs": 22065
+      },
+      {
+        "text": "都影响下一次发射的成本。",
+        "startMs": 22075,
+        "endMs": 24225
+      },
+      {
+        "text": "只看回收画面，",
+        "startMs": 24715,
+        "endMs": 26225
+      },
+      {
+        "text": "还算不出省了多少钱。",
+        "startMs": 26235,
+        "endMs": 28065
+      }
+    ],
+    "totalFrames": 846,
+    "style": "epic",
+    "media": [
+      {
+        "index": 0,
+        "at": 2,
+        "kind": "image",
+        "source": "starship",
+        "caption": "两级回收示意"
+      },
+      {
+        "index": 1,
+        "at": 1.2,
+        "kind": "video",
+        "source": "starship",
+        "caption": "回收动作节选"
+      },
+      {
+        "index": 2,
+        "at": 17,
+        "kind": "image",
+        "source": "starship",
+        "caption": "单位成本"
+      },
+      {
+        "index": 3,
+        "at": 47,
+        "kind": "image",
+        "source": "starship",
+        "caption": "硬件拆解"
+      },
+      {
+        "index": 5,
+        "at": 46,
+        "kind": "video",
+        "source": "starship",
+        "caption": "复用检查"
+      },
+      {
+        "index": 6,
+        "at": 22,
+        "kind": "image",
+        "source": "starship",
+        "caption": "成本基准"
+      }
+    ]
+  }
+}

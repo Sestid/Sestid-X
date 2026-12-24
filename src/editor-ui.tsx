@@ -125,6 +125,11 @@ function Editor() {
     last = useRef(0),
     position = useRef(0);
   const pending = useRef(false);
+  const rendering = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const url = task.download;
+    if (online && url?.startsWith('blob:')) return () => URL.revokeObjectURL(url);
+  }, [task.download]);
   const isCover = target.startsWith('Cover'),
     props = registry[target],
     [w, h] = model.sizes[target];
@@ -231,6 +236,24 @@ function Editor() {
   useEffect(() => {
     document.querySelector('.list button.active')?.scrollIntoView({ block: 'nearest' });
   }, [index, target]);
+  useEffect(() => {
+    if (!online || !dirty || busy) return;
+    const persist = () => {
+      try {
+        saveDraft(model, registry);
+        setSaved(registry);
+        setNotice('已自动保存');
+      } catch {
+        setErr('浏览器无法保存草稿，请检查站点存储权限。');
+      }
+    };
+    const timer = window.setTimeout(persist, 600);
+    window.addEventListener('pagehide', persist);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pagehide', persist);
+    };
+  }, [registry, dirty, busy]);
   async function commit(mode?: 'one' | 'all') {
     if (pending.current || busy) return;
     pending.current = true;
@@ -244,6 +267,31 @@ function Editor() {
         setSaved(registry);
         last.current = 0;
         setNotice('已保存到浏览器');
+        if (mode) {
+          const control = new AbortController();
+          rendering.current = control;
+          setSaving(false);
+          const { exportPages } = await import('./pages-export.ts');
+          const result = await exportPages(
+            model,
+            registry,
+            target,
+            mode,
+            revision?.posts,
+            (step) => setTask((prev) => ({ ...prev, step })),
+            control.signal,
+          );
+          control.signal.throwIfAborted();
+          const download = URL.createObjectURL(result.input);
+          setTask((prev) => ({
+            ...prev,
+            busy: false,
+            download,
+            filename: result.name,
+            finished: Date.now(),
+            note: '已按当前剪辑渲染，点击下载保存到设备。',
+          }));
+        }
         return;
       }
       if (dirty) {
@@ -264,10 +312,20 @@ function Editor() {
         setNotice('');
       }
     } catch (e) {
-      if (mode) setTask({ ...emptyTask, mode, target, error: (e as Error).message });
+      if (mode)
+        setTask({
+          ...emptyTask,
+          mode,
+          target,
+          error: rendering.current?.signal.aborted
+            ? '已取消导出。'
+            : (online ? '浏览器渲染失败，请使用最新版桌面 Chrome 或本地版。 ' : '') +
+              (e as Error).message,
+        });
       else setErr((e as Error).message);
     } finally {
       setSaving(false);
+      rendering.current = null;
       pending.current = false;
     }
   }
@@ -296,7 +354,7 @@ function Editor() {
   }, [pollKey]);
   useEffect(() => {
     const leave = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty || (online && busy)) {
         e.preventDefault();
         e.returnValue = true;
       }
@@ -437,7 +495,7 @@ function Editor() {
           <ProjectPicker
             current={current}
             items={projects}
-            disabled={saving}
+            disabled={saving || (online && task.busy)}
             currentBlock={
               busy
                 ? '请等待当前任务完成。'
@@ -488,6 +546,7 @@ function Editor() {
           <>
             {!reviewing && (
               <button
+                disabled={busy}
                 className="resetExample"
                 title="恢复当前案例的初始设置"
                 onClick={() => {
@@ -503,27 +562,32 @@ function Editor() {
                   setSaved(model.props);
                   setUndo([]);
                   setRedo([]);
+                  setErr('');
                   setNotice('已恢复原样');
                 }}
               >
                 重置
               </button>
             )}
-            <a
-              className="resultBtn primary repoLink"
-              href={repository}
-              target="_blank"
-              rel="noopener"
-            >
-              GitHub ↗
-            </a>
+            {reviewing && (
+              <a
+                className="resultBtn primary repoLink"
+                href={repository}
+                target="_blank"
+                rel="noopener"
+              >
+                GitHub ↗
+              </a>
+            )}
           </>
-        ) : (
+        ) : null}
+        {(!online || !reviewing || task.busy) && (
           <div className="exportSlot" hidden={reviewing && !task.busy}>
             <ExportPanel
               current={current}
               task={task}
-              hasRevision={!!rev}
+              hasRevision={online || !!rev}
+              cancel={online ? () => rendering.current?.abort() : undefined}
               target={target}
               saving={saving}
               pause={() => player.current?.pause()}
@@ -719,12 +783,7 @@ function Editor() {
                         </time>
                       </h3>
                       <p className="script">{shot.text}</p>
-                      {text('heading_' + voice, online ? '章节标题' : '镜头标题')}
-                      {online && (
-                        <p>
-                          修改上方的章节标题，或在「画面」调整颜色。草稿仅保存在本浏览器，导出视频请使用本地版。
-                        </p>
-                      )}
+                      {text('heading_' + voice, '镜头标题')}
                       {text('note_' + voice, '辅助文字')}
                       {text('emphasis_' + voice, '字幕重点词 · 用 | 分隔')}
                       {!('heading_' + voice in props) && (
@@ -744,6 +803,7 @@ function Editor() {
                           )}
                         </>
                       )}
+                      {online && <p>示例已重新配音，草稿自动保存在当前浏览器。</p>}
                     </>
                   ) : (
                     <p>品牌片尾使用工程内的原视频，可在声音面板调整音量。</p>
@@ -754,17 +814,15 @@ function Editor() {
                     {color('accent', '主题色')}
                     {!isCover && (
                       <>
-                        {toggle('showCaptions', online ? '显示章节标题' : '显示字幕')}
+                        {toggle('showCaptions', '显示字幕')}
                         {color('highlightColor', '字幕重点色')}
                       </>
                     )}
-                    <h3>{online ? '标题位置' : '图解位置'}</h3>
+                    <h3>图解位置</h3>
                     {slider('zoom', '缩放', 0.6, 1.35)}
                     {slider('offsetX', '水平偏移', -220, 220, 1)}
                     {slider('offsetY', '垂直偏移', -220, 220, 1)}
-                    <p>
-                      {online ? '调整仅影响当前画幅的章节标题。' : '调整仅影响当前画幅的图解层。'}
-                    </p>
+                    <p>调整仅影响当前画幅的图解层。</p>
                   </>
                 )}
                 {tab === '声音' &&
@@ -797,7 +855,6 @@ function Editor() {
                     </>
                   ) : (
                     <>
-                      {online && slider('voiceVolume', '原片音量')}
                       <p>此工程没有独立配乐和音效轨道。</p>
                     </>
                   ))}

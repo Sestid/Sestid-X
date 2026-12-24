@@ -1,3 +1,4 @@
+import { validEdit } from './editor-fields.ts';
 import type { Registry } from './compose.ts';
 import type { Model } from './editor-state.ts';
 import type { Catalog } from './editor-results.tsx';
@@ -5,8 +6,10 @@ import type { Catalog } from './editor-results.tsx';
 declare const __SESTID_PAGES__: boolean;
 export const online = typeof __SESTID_PAGES__ !== 'undefined' && __SESTID_PAGES__;
 export const repository = 'https://github.com/Sestid/Sestid-X';
-type Example = Model & { sources: Record<string, string> };
-export function editorData(): Model & Catalog & { sources?: Record<string, string> } {
+type Example = Model & { mediaBase: string; theme: string; kicker: string; focus: string };
+export function editorData(): Model &
+  Catalog &
+  Partial<Pick<Example, 'mediaBase' | 'theme' | 'kicker' | 'focus'>> {
   const data = JSON.parse(document.getElementById('data')!.textContent!);
   if (!online) return data;
   const { models, catalog, items } = data as Catalog & { models: Example[] };
@@ -24,17 +27,7 @@ export function restoreDraft(model: Model) {
       for (const [key, original] of Object.entries(props)) {
         const val = stored?.[target]?.[key];
         if (typeof val !== typeof original) continue;
-        if (
-          typeof val === 'string' &&
-          (key === 'accent' ? !/^#[a-f0-9]{6}$/i.test(val) : val.length > 160)
-        )
-          continue;
-        if (typeof val === 'number') {
-          const [min, max] =
-            key === 'zoom' ? [0.6, 1.35] : key === 'voiceVolume' ? [0, 1] : [-220, 220];
-          if (!Number.isFinite(val) || val < min || val > max) continue;
-        }
-        props[key] = val;
+        if (validEdit(key, val, model.tracks)) props[key] = val;
       }
     }
   } catch {

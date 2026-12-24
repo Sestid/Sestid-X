@@ -38,12 +38,12 @@ export type Lane = {
 export type Timing = Pick<
   Model,
   'id' | 'shots' | 'captions' | 'media' | 'effects' | 'body' | 'frames' | 'cues' | 'trackNames'
-> & { sources?: Record<string, string> };
+> & { mediaBase?: string };
 
 // All clips use the same half-open frame intervals as Remotion Sequence.
 export function lanesFor(m: Timing, p: Props, wide: boolean): Lane[] {
   const { frames, body, shots } = m;
-  const pub = '/media/' + encodeURIComponent(m.id) + '/';
+  const pub = m.mediaBase ?? '/media/' + encodeURIComponent(m.id) + '/';
   const lanes: Lane[] = [
     {
       kind: 'shots',
@@ -57,30 +57,6 @@ export function lanesFor(m: Timing, p: Props, wide: boolean): Lane[] {
       })),
     },
   ];
-  const demo = m.sources;
-  if (demo) {
-    lanes.push({
-      kind: 'captions',
-      name: '章节标题',
-      tab: '分镜',
-      toggle: 'showCaptions',
-      clips: shots.map((s) => ({
-        from: s.from,
-        end: s.from + s.frames,
-        label: String(p['heading_' + s.id] || '空标题'),
-      })),
-    });
-    lanes.push({
-      kind: 'voice',
-      name: '原片音量',
-      tab: '声音',
-      volume: 'voiceVolume',
-      toggle: 'voiceVolume',
-      audio: demo[wide ? 'Landscape' : 'Portrait'],
-      clips: [{ from: 0, end: body, label: '原片混音' }],
-    });
-    return lanes;
-  }
   const hasOutro = body < frames;
   if (hasOutro) lanes[0].clips.push({ from: body, end: frames, label: '品牌片尾' });
   const media: Clip[] = [];
@@ -99,7 +75,7 @@ export function lanesFor(m: Timing, p: Props, wide: boolean): Lane[] {
       end: shot.from + length,
       label: (asset.kind === 'video' ? '视频 ' : '图片 ') + asset.id,
       image:
-        asset.kind === 'image'
+        asset.kind === 'image' || asset.poster
           ? pub + 'article/' + encodeURIComponent(asset.id) + '.jpg'
           : undefined,
       hint: String(p['mediaCaption_' + shot.id] ?? ref.caption ?? ''),

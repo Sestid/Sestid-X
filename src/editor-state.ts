@@ -1,7 +1,8 @@
+import { compositionSizes } from './film-defaults.ts';
 import fs from 'node:fs';
 import type { RenderStep } from './render.ts';
-import { z } from 'zod';
-import { savedProps, targets, dimensions, type Registry } from './compose.ts';
+import { validEdit } from './editor-fields.ts';
+import { savedProps, targets, type Registry } from './compose.ts';
 import { base, join, read, json, write, hash, files, digest, projectsRoot, safe } from './io.ts';
 
 export function regularPath(root: string, ...parts: string[]) {
@@ -20,27 +21,6 @@ export function sourceVersion(project: string) {
   const dir = regularPath(project, 'src');
   return hash(JSON.stringify(files(dir).map((name) => [name, digest(join(dir, name))])));
 }
-const number = z.number(),
-  bool = z.boolean();
-const fieldRules = [
-  [
-    /^title$/,
-    z
-      .string()
-      .trim()
-      .min(1)
-      .max(100)
-      .refine((s) => s.split('\n').length <= 2),
-  ],
-  [/^(accent|highlightColor)$/, z.string().regex(/^#[a-f0-9]{6}$/i)],
-  [/^offset[XY]$/, number.min(-220).max(220)],
-  [/^zoom$/, number.min(0.6).max(1.35)],
-  [/^(voiceVolume|musicVolume|sfxVolume|outroVolume|duckingStrength)$/, number.min(0).max(1)],
-  [/^(showCaptions|sfxEnabled|musicEnabled|showMedia_.+|fillMedia_.+)$/, bool],
-  [/^focus[XY]_.+$/, number.min(0).max(100)],
-  [/^mediaCaption_.+$/, z.string().max(22)],
-  [/^(heading_|note_|emphasis_).+$/, z.string().max(160)],
-] as const;
 export function editCode(code: string, changes: Registry, tracks: string[]) {
   const ranges = new Map<string, [number, number]>();
   const props = savedProps(code, (id, k, a, b) => ranges.set(id + '/' + k, [a, b]));
@@ -56,16 +36,7 @@ export function editCode(code: string, changes: Registry, tracks: string[]) {
       throw Error('未知合成');
     for (const [key, value] of Object.entries(patch)) {
       const range = ranges.get(id + '/' + key);
-      const rule =
-        key === 'musicTrack'
-          ? z.string().refine((v) => tracks.includes(v))
-          : fieldRules.find(([re]) => re.test(key))?.[1];
-      if (
-        !range ||
-        !rule ||
-        typeof value !== typeof props[id][key] ||
-        !rule.safeParse(value).success
-      )
+      if (!range || typeof value !== typeof props[id][key] || !validEdit(key, value, tracks))
         throw Error('无效属性或超出范围 · ' + key);
       if (value === props[id][key]) continue;
       // Escape braces to keep the generated defaultProps boundary unambiguous for old projects.
@@ -107,9 +78,7 @@ export function model(id: string) {
       if (row.kind === 'effect') effects[row.id] = { title: row.title, seconds: row.seconds };
     }
   }
-  const sizes: Record<string, number[]> = { Portrait: [1080, 1920], Landscape: [1920, 1080] };
-  for (const [k, v] of Object.entries(dimensions))
-    for (const label of ['A', 'B']) sizes['Cover-' + k + '-' + label] = v;
+  const sizes = compositionSizes();
   const ids = targets.filter((k) => props[k]?.title);
   if (!ids.length || !film.timeline?.length || !Number.isInteger(film.totalFrames))
     throw Error('此工程暂不支持，请使用 Studio');
@@ -123,7 +92,12 @@ export function model(id: string) {
     frames: film.totalFrames,
     body: (film.bodyFrames ?? film.totalFrames) as number,
     captions: (film.captions ?? []) as { startMs: number; endMs: number; text: string }[],
-    media: (film.article ?? []) as { id: string; kind: 'image' | 'video'; frames: number }[],
+    media: (film.article ?? []) as {
+      id: string;
+      kind: 'image' | 'video';
+      frames: number;
+      poster?: boolean;
+    }[],
     cues: (film.sound?.cues ?? []) as { id: string; frame: number; reason: string; shot: string }[],
     duck: (film.sound?.duck ?? []) as number[],
     effects,
@@ -150,5 +124,6 @@ export type Task = {
   finished?: number;
   error?: string;
   download?: string;
+  filename?: string;
   revision?: string;
 };

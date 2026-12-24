@@ -1,3 +1,4 @@
+import { bundleEditor } from './editor-bundle.ts';
 import { createServer, type ServerResponse, type IncomingMessage } from 'node:http';
 import { execFile, fork } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -83,33 +84,7 @@ export async function bundleUI(project?: string) {
     return result.outputFiles[0].contents;
   }
   const film = regularPath(project, 'src', 'Film.tsx');
-  const result = await build({
-    entryPoints: [join(root, 'src/editor-ui.tsx')],
-    bundle: true,
-    write: false,
-    minify: true,
-    platform: 'browser',
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [
-      {
-        name: 'local-film',
-        setup(b) {
-          b.onResolve({ filter: /^\.\/editor-film\.ts$/ }, () => ({ path: film }));
-          // Studio uses composition IDs for cover variants. Player has a single generic ID.
-          b.onLoad({ filter: /Film\.tsx$/ }, (a) =>
-            a.path === film
-              ? {
-                  contents: read(film).replace(/\bid\.endsWith\((['"])B\1\)/g, 'p.__coverB'),
-                  loader: 'tsx',
-                }
-              : undefined,
-          );
-        },
-      },
-    ],
-  });
-  return result.outputFiles[0].contents;
+  return bundleEditor(film);
 }
 
 type Running = Task & { path?: string };

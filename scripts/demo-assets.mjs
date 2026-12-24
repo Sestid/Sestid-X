@@ -44,12 +44,13 @@ const counts = {
   space: 7,
   extra: 3,
 };
-function library(dir) {
+function library(dir, selection) {
   const catalog = [];
   for (const group of [...Object.keys(scores), ...Object.keys(counts)]) {
     for (let n = 1; n <= (counts[group] || 5); n++) {
       const id = group + '-' + String(n).padStart(2, '0'),
         music = !!scores[group];
+      if (selection && !selection.includes(id)) continue;
       const kind = music
         ? 'music'
         : group === 'brand'
@@ -172,7 +173,7 @@ function library(dir) {
   }
   fs.writeFileSync(join(dir, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
 }
-function brand(dir) {
+function brand(dir, sound = join(root, 'assets/sound')) {
   const png = join(dir, 'logo.png'),
     pixels = Buffer.alloc(512 * 512 * 4);
   // Two folded ribbons on a transparent square.
@@ -215,7 +216,7 @@ function brand(dir) {
       '-i',
       png,
       '-i',
-      join(root, 'assets/sound/brand-01.wav'),
+      join(sound, 'brand-01.wav'),
       '-filter_complex',
       '[1:v]scale=380:380[logo];[0:v][logo]overlay=(W-w)/2:(H-h)/2+80*exp(-8*t):shortest=1,fade=in:0:10,fade=out:48:12[v];[2:a]adelay=100:all=1,volume=0.5,apad[a]',
       '-map',
@@ -235,5 +236,15 @@ function brand(dir) {
     ]);
   }
 }
-seed('assets/sound', library);
-seed('templates/remotion/public/brand', brand);
+export function demoAssets(dir, selection) {
+  const sound = join(dir, 'sound'),
+    outro = join(dir, 'brand');
+  fs.mkdirSync(sound);
+  fs.mkdirSync(outro);
+  library(sound, selection);
+  brand(outro, sound);
+}
+if (import.meta.main) {
+  seed('assets/sound', library);
+  seed('templates/remotion/public/brand', brand);
+}

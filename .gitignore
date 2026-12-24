@@ -17,6 +17,12 @@ templates/remotion/public/
 *.m4a
 *.wav
 *.mp3
+!/examples/orbit-voice.mp3
+!/examples/frames-voice.mp3
+!/examples/bridge-voice.mp3
+!/examples/biosphere-voice.mp3
+!/examples/skills-voice.mp3
+!/examples/starship-voice.mp3
 *.mp4
 !/docs/readme/orbit-wide.mp4
 !/docs/readme/orbit-tall.mp4

@@ -517,7 +517,7 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
                 {!!p.updated && <time title="项目更新时间">{date(p.updated)}</time>}
                 {voice(r?.voice)}
                 {online ? (
-                  <span>在线体验</span>
+                  <span>剪辑使用重新配音的多轨示例</span>
                 ) : (
                   !!p.versions.length && <span>{p.versions.length} 个版本</span>
                 )}

@@ -355,6 +355,7 @@ type ExportProps = {
   onExport: (mode: 'one' | 'all') => void;
   pause: () => void;
   dismiss: () => void;
+  cancel?: () => void;
 };
 export function ExportPanel({
   current,
@@ -365,6 +366,7 @@ export function ExportPanel({
   onExport,
   pause,
   dismiss,
+  cancel,
 }: ExportProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState<'pick' | 'status' | null>(null);
@@ -432,7 +434,7 @@ export function ExportPanel({
             <small>{destination ? destination + ' · ' : ''}查看详情</small>
           </button>
           {download && !error && (
-            <a href={download} download>
+            <a href={download} download={task.filename ?? true}>
               下载
             </a>
           )}
@@ -472,7 +474,10 @@ export function ExportPanel({
                 </span>
                 <span className="jobText">
                   <b>导出当前{targetName(target)}</b>
-                  <small>{cover ? 'JPG 封面' : 'MP4 视频'} · 单独保存到样片目录</small>
+                  <small>
+                    {cover ? 'JPG 封面' : 'MP4 视频'} ·{' '}
+                    {online ? '在浏览器中渲染下载' : '单独保存到样片目录'}
+                  </small>
                 </span>
                 <Glyph name="next" />
               </button>
@@ -483,11 +488,18 @@ export function ExportPanel({
               </span>
               <span className="jobText">
                 <b>导出完整版本</b>
-                <small>按平台设置生成成片、封面和发布文案</small>
+                <small>
+                  {online
+                    ? '横竖屏视频、六张封面和示例文案 · ZIP'
+                    : '按平台设置生成成片、封面和发布文案'}
+                </small>
               </span>
               <Glyph name="next" />
             </button>
-            <p>{!hasRevision && '首次导出需生成完整版本。'}导出前会自动保存所有画幅的修改。</p>
+            <p>
+              {!hasRevision && '首次导出需生成完整版本。'}导出前会自动保存所有画幅的修改。
+              {online && '建议使用桌面版 Chrome，渲染时请保持页面打开。'}
+            </p>
           </>
         ) : (
           <div className={'exportBody ' + (error ? 'failed' : done ? 'finished' : '')}>
@@ -546,6 +558,11 @@ export function ExportPanel({
                 <button className="outline" onClick={close}>
                   收起进度，继续预览
                 </button>
+                {cancel && (
+                  <button className="outline" onClick={cancel}>
+                    取消导出
+                  </button>
+                )}
               </>
             )}
             {error && (
@@ -567,7 +584,11 @@ export function ExportPanel({
             {done && (
               <>
                 <p>{task.note}</p>
-                <a className="primary downloadResult" download href={download}>
+                <a
+                  className="primary downloadResult"
+                  download={task.filename ?? true}
+                  href={download}
+                >
                   <Glyph name="download" />
                   下载导出文件
                 </a>
