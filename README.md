@@ -13,7 +13,7 @@
   <a href="#常见问题">常见问题</a>
 </p>
 
-打开[在线项目库](https://sestid.github.io/Sestid-X/)，从 6 个案例里选一条，点击 **体验剪辑**。也可以[直接打开小行星时间轴](https://sestid.github.io/Sestid-X/?job=orbit)。
+打开[在线项目库](https://sestid.github.io/Sestid-X/)，从案例里选一条，点击 **体验剪辑**。也可以[直接打开星舰回收时间轴](https://sestid.github.io/Sestid-X/?job=starship)。
 
 1. 拖动播放头查看分镜，点击素材轨上的缩略图，调整图注、裁剪和焦点。在「画面」中切换字幕或修改重点色。
 2. 点击旁白、配乐、音效或片尾的扬声器单独静音。在「声音」中换曲、调整音量和旁白期间的配乐音量。
