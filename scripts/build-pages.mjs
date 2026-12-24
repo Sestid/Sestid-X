@@ -1,5 +1,6 @@
 // The public site has its own inputs. Never import the local dashboard scanner or profile.
 import fs from 'node:fs';
+import { postFiles } from '../src/social.ts';
 import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { bundleEditor } from '../src/editor-bundle.ts';
@@ -8,60 +9,12 @@ import { publicFile, pagesProject, seedStudio } from './pages-project.mjs';
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => fs.readFileSync(join(root, path), 'utf8');
 const examples = [
-  [
-    'orbit',
-    '给小行星掐表',
-    'Uncle_Fu',
-    450,
-    '#ff994f',
-    '15 秒看懂天文学家如何用亮度变化，给远处的小行星计时。',
-    ['小行星', '太空科普'],
-  ],
-  [
-    'frames',
-    '十五秒有多少帧？',
-    'Serena',
-    791,
-    '#60dfd1',
-    '从每秒 30 帧换成 60 帧，动画里的画面数量翻倍，时长会变吗？',
-    ['帧率', '动画制作'],
-  ],
-  [
-    'bridge',
-    '赵州桥的水为什么流早了？',
-    '作者配音',
-    1793,
-    '#ff9848',
-    '先看桥肩，再听旁白。画面提前给出答案，怎样让讲解和动画重新对上？',
-    ['AI 演示', '赵州桥'],
-  ],
-  [
-    'biosphere',
-    '生物圈 2 号的氧气去哪了？',
-    '作者配音',
-    1516,
-    '#73d6b2',
-    '封闭环境里种着植物，氧气为什么还会减少？一起追踪这座微型生态系统的氧气去向。',
-    ['生物圈2号', '生态实验'],
-  ],
-  [
-    'skills',
-    '用 Claude 写周报',
-    '作者配音',
-    1904,
-    '#ffab74',
-    '每周都要重复解释写作格式？把步骤和范例整理成一个可以复用的 Skill。',
-    ['Claude', '周报'],
-  ],
-  [
-    'starship',
-    '星舰双回收，能省多少钱？',
-    'Dylan',
-    1846,
-    '#ffaa57',
-    '回收两级火箭，发射成本就能按比例下降吗？拆开制造、维护和复飞的账单来看。',
-    ['星舰', '航天'],
-  ],
+  ['orbit', '给小行星掐表', 'Uncle_Fu', 450, '#ff994f'],
+  ['frames', '十五秒有多少帧？', 'Serena', 791, '#60dfd1'],
+  ['bridge', '赵州桥的水为什么流早了？', '作者配音', 1793, '#ff9848'],
+  ['biosphere', '生物圈 2 号的氧气去哪了？', '作者配音', 1516, '#73d6b2'],
+  ['skills', '用 Claude 写周报', '作者配音', 1904, '#ffab74'],
+  ['starship', '星舰双回收，能省多少钱？', 'Dylan', 1846, '#ffaa57'],
 ];
 
 export async function buildPages(parent) {
@@ -81,7 +34,7 @@ export async function buildPages(parent) {
     const catalog = [],
       items = [],
       models = [];
-    for (const [id, title, voice, frames, accent, caption, tags] of examples) {
+    for (const [id, title, voice, frames, accent] of examples) {
       const plan = id === 'orbit' ? 'pilot' : id === 'frames' ? 'frames-plan' : '';
       const stem = plan ? id : 'showcase/' + id;
       const thumb = media(stem + '-still.webp');
@@ -100,7 +53,7 @@ export async function buildPages(parent) {
           poster: wide || !plan ? thumb : undefined,
         };
       });
-      const { model, audio, script } = pagesProject({
+      const { model, audio, script, posts } = pagesProject({
         id,
         title,
         accent,
@@ -111,7 +64,11 @@ export async function buildPages(parent) {
         tmp,
         footage,
       });
-      const posts = [{ name: '示例文案', titles: [title], caption, tags, chapters: '' }];
+      const social = postFiles(posts).map(({ name, text, label }) => {
+        const url = model.mediaBase + name;
+        fs.writeFileSync(join(out, url), text);
+        return { name: label, url };
+      });
       const version = {
         key: 'demo',
         title,
@@ -121,7 +78,7 @@ export async function buildPages(parent) {
         videos,
         pictures: [{ name: '样片预览', url: thumb }],
         audio,
-        files: videos,
+        files: [...videos, ...social],
       };
       catalog.push({
         id,

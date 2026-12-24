@@ -490,7 +490,7 @@ export function ExportPanel({
                 <b>导出完整版本</b>
                 <small>
                   {online
-                    ? '横竖屏视频、六张封面和示例文案 · ZIP'
+                    ? '横竖屏视频、六张封面和五平台文案 · ZIP'
                     : '按平台设置生成成片、封面和发布文案'}
                 </small>
               </span>

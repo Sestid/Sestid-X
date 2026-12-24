@@ -1,3 +1,4 @@
+import { hashtags, postText } from './social.ts';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { LibraryProject as Project } from './dashboard.ts';
 import type { ProjectItem } from './editor-controls.tsx';
@@ -88,7 +89,7 @@ function Copy({ text, label }: { text: string; label: string }) {
 function Writing({ posts }: { posts: Revision['posts'] }) {
   const [platform, setPlatform] = useState(0);
   const post = posts[platform] ?? posts[0];
-  const tags = post.tags.map((t) => '#' + t).join(' ');
+  const tags = hashtags(post);
   return (
     <>
       <div className="platforms">
@@ -104,11 +105,13 @@ function Writing({ posts }: { posts: Revision['posts'] }) {
         <div className="resultLabel">正文</div>
         <p>{post.caption}</p>
         {tags && <p className="postTags">{tags}</p>}
-        {post.chapters && <p>{post.chapters}</p>}
-        <Copy
-          label="复制发布文案"
-          text={[post.titles[0], post.caption, tags, post.chapters].filter(Boolean).join('\n\n')}
-        />
+        {post.chapters && (
+          <>
+            <div className="resultLabel">{online ? '剪辑示例章节' : '视频章节'}</div>
+            <p>{post.chapters}</p>
+          </>
+        )}
+        <Copy label="复制发布文案" text={postText(post)} />
         {post.titles.length > 1 && (
           <details>
             <summary>备选标题 · {post.titles.length - 1}</summary>
@@ -134,7 +137,7 @@ function Files({ items, label }: { items: Media['files']; label: string }) {
           href={asset(f.url)}
           target="_blank"
           rel="noopener"
-          download={/\.(zip|srt|html)$/i.test(f.url)}
+          download={/\.(zip|srt|html)$/i.test(f.url) || (online && /\.(md|json)$/i.test(f.url))}
         >
           {f.name}
           <Mark name="download" />

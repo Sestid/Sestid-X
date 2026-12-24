@@ -35,7 +35,47 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     assert.equal(items.find((i) => i.id === p.id).poster, p.thumb);
     assets.add(p.thumb);
     for (const video of version.videos) assets.add(video.url);
+    const names = ['抖音', '快手', '视频号', 'B 站', '小红书'];
+    assert.deepEqual(
+      version.posts.map((p) => p.name),
+      names,
+      model.id,
+    );
+    assert.equal(new Set(version.posts.map((p) => p.caption)).size, 5);
+    assert.equal(new Set(version.posts.map((p) => p.titles[0])).size, 5);
+    for (const post of version.posts) {
+      assert.equal(post.titles.length, 3);
+      assert.equal(new Set(post.titles).size, 3);
+      assert(post.titles.every((t) => t.trim()) && post.caption.trim() && post.tags.length);
+      assert(post.tags.every((t) => t.trim() && !t.startsWith('#')));
+      if (post.name === 'B 站') {
+        const chapters = post.chapters.split('\n');
+        assert.equal(chapters.length, model.shots.length);
+        for (const [i, shot] of model.shots.entries()) {
+          const time = new Date(Math.floor(shot.from / 30) * 1000).toISOString().slice(14, 19);
+          assert.equal(chapters[i], time + ' ' + shot.headline);
+        }
+      } else assert.equal(post.chapters, '');
+    }
     const base = 'studio/' + model.id + '/';
+    const docLinks = version.files.filter((f) => f.url.startsWith(base));
+    assert.equal(docLinks.length, 6);
+    for (const file of docLinks) {
+      assets.add(file.url);
+      const text = fs.readFileSync(join(site, file.url), 'utf8');
+      if (file.url === base + 'publish.json') assert.deepEqual(JSON.parse(text), version.posts);
+      else {
+        const post = version.posts.find((p) => file.url === base + p.platform + '.md');
+        assert(post);
+        for (const part of [
+          ...post.titles,
+          post.caption,
+          ...post.tags.map((tag) => '#' + tag),
+          post.chapters,
+        ])
+          assert(text.includes(part));
+      }
+    }
     assert.equal(model.mediaBase, base);
     assert.equal(model.frames, model.body + 60);
     assert.equal(model.duck.length, model.body);
@@ -107,7 +147,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     if (url.startsWith('studio/')) {
       assert.match(
         url,
-        /^studio\/[a-z]+\/(?:article\/M\d+\.(jpg|mp4)|mix\.wav|brand\/(?:logo\.png|end-(?:9x16|16x9)\.mp4)|sound\/(?:effects\.wav|[a-z]+-01\.mp3))$/,
+        /^studio\/[a-z]+\/(?:publish\.json|(?:douyin|kuaishou|channels|bilibili|xiaohongshu)\.md|article\/M\d+\.(jpg|mp4)|mix\.wav|brand\/(?:logo\.png|end-(?:9x16|16x9)\.mp4)|sound\/(?:effects\.wav|[a-z]+-01\.mp3))$/,
       );
       continue;
     }
@@ -161,6 +201,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     throw Error('unexpected request');
   };
   Object.assign(w, { structuredClone, TextEncoder, TextDecoder });
+  w.HTMLElement.prototype.scrollIntoView = () => {};
   w.eval(fs.readFileSync(join(site, 'editor.js'), 'utf8'));
   for (let i = 0; i < 150 && !w.document.querySelector('.resultRow'); i++)
     await new Promise((r) => setTimeout(r, 10));
@@ -172,4 +213,42 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   );
   assert(!w.document.querySelector('.trashButton,.exportTrigger'));
   assert.deepEqual(requests, []);
+  let copied = '';
+  Object.defineProperty(w.navigator, 'clipboard', {
+    value: {
+      writeText: async (text) => {
+        copied = text;
+      },
+    },
+  });
+  const click = async (el) => {
+    el.click();
+    await new Promise((r) => setImmediate(r));
+  };
+  await click(w.document.querySelector('.resultRow[title$=" · bridge"]'));
+  const panel = w.document.querySelector('.results .projectInfo');
+  const bridge = catalog.find((p) => p.id === 'bridge').versions[0];
+  assert.equal(
+    panel.querySelector('.postTitle').textContent,
+    '这座桥哪儿穿帮了？打开声音才看得出来',
+  );
+  assert.equal(panel.querySelector('.postTags').textContent, '#AI演示 #赵州桥 #三维动画');
+  for (const [i, post] of bridge.posts.entries()) {
+    const btn = panel.querySelectorAll('.platforms button')[i];
+    await click(btn);
+    assert.equal(btn.getAttribute('aria-pressed'), 'true');
+    assert.equal(panel.querySelector('.postTitle').textContent, post.titles[0]);
+    assert.equal(panel.querySelector('summary').textContent, '备选标题 · 2');
+    assert.deepEqual(
+      [...panel.querySelectorAll('details p')].map((p) => p.textContent),
+      post.titles.slice(1),
+    );
+    await click(panel.querySelector('.copyResult'));
+    assert.equal(
+      copied,
+      [post.titles[0], post.caption, post.tags.map((t) => '#' + t).join(' '), post.chapters]
+        .filter(Boolean)
+        .join('\n\n'),
+    );
+  }
 });

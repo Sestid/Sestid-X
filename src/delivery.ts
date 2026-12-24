@@ -1,3 +1,4 @@
+import { chaptersFor } from './social.ts';
 import { profiles, type Plan, type Request, type Source } from './contracts.ts';
 import { output } from './render.ts';
 import { digest, ff, join, mkdir, probe, write } from './io.ts';
@@ -29,18 +30,7 @@ export function social(
     const [name, video, ratio, preferred] = profiles[k];
     const post = p.posts.find((a) => a.platform === k)!;
     const cover = output('Cover-' + ratio + '-' + (post.variant || preferred));
-    const chapters =
-      k === 'bilibili'
-        ? audio.timeline
-            .filter((s, i, a) => !i || s.headline !== a[i - 1].headline)
-            .map(
-              (s) =>
-                new Date(Math.floor(s.from / 30) * 1000).toISOString().slice(14, 19) +
-                ' ' +
-                s.headline,
-            )
-            .join('\n')
-        : '';
+    const chapters = chaptersFor(k, audio.timeline);
     const disclosure =
       voicePolicy(recorded, req.voice).notice +
       '动态图形为示意。发布时按实际使用情况选择平台内容标识并核对来源。';

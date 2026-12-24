@@ -1,4 +1,5 @@
 // Build only in fresh, isolated directories. Never load the local profile or project scanner.
+import { chaptersFor, displayPost, platforms } from '../src/social.ts';
 import fs from 'node:fs';
 import { join, root, mkdir, json, ff, probe } from '../src/io.ts';
 import { filmDefaults, compositionSizes, targets } from '../src/film-defaults.ts';
@@ -103,6 +104,21 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
       detail,
     };
   });
+  // Keep the editorial plans as the source of truth for existing platform copy.
+  const supplement = json(join(root, 'examples/pages-posts.json'))[id];
+  const posts = Object.keys(platforms).map((platform) => {
+    const row = base.posts?.find((p) => p.platform === platform) ?? supplement?.[platform];
+    if (!row) throw Error('缺少发布文案 ' + id + ' / ' + platform);
+    const post = displayPost({ ...row, platform, chapters: chaptersFor(platform, shots) });
+    if (
+      post.titles.length !== 3 ||
+      new Set(post.titles).size !== 3 ||
+      !post.caption.trim() ||
+      !post.tags.length
+    )
+      throw Error('发布文案不完整 ' + id + ' / ' + platform);
+    return post;
+  });
   const design = {
     title,
     kicker: base.kicker ?? 'STUDIO   /   ' + title,
@@ -178,5 +194,5 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
     kicker: design.kicker,
     focus: design.focus,
   };
-  return { model, audio, script: shots.map((s) => s.text).join('\n\n') };
+  return { model, audio, posts, script: shots.map((s) => s.text).join('\n\n') };
 }

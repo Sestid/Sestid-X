@@ -1,3 +1,4 @@
+import { displayPost, platforms } from './social.ts';
 import fs from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { mediaDirs } from './profile.ts';
@@ -20,13 +21,6 @@ const list = (dir: string) => {
   }
 };
 const encode = (s: string) => s.split('/').map(encodeURIComponent).join('/');
-const platforms: Record<string, string> = {
-  douyin: '抖音',
-  kuaishou: '快手',
-  channels: '视频号',
-  bilibili: 'B 站',
-  xiaohongshu: '小红书',
-};
 const states: Record<string, string> = {
   done: '已完成',
   running: '制作中',
@@ -189,15 +183,7 @@ function scan(dir: string, id: string) {
         if (!v || !Object.hasOwn(platforms, v.platform)) return [];
         const name = platforms[v.platform];
         add(media.files, name + '文案', p + '09-social/' + v.platform + '.md');
-        return [
-          {
-            name,
-            titles: arr(v.titles).map(str).filter(Boolean),
-            caption: str(v.caption),
-            tags: arr(v.tags).map(str),
-            chapters: str(v.chapters),
-          },
-        ];
+        return [displayPost(v)];
       });
       for (const [label, path] of [
         ['口播稿', '03-script/voice.md'],

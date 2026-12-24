@@ -1,3 +1,4 @@
+import { postFiles, type Post } from './social.ts';
 import { renderMediaOnWeb, renderStillOnWeb } from '@remotion/web-renderer';
 import { downloadZip } from 'client-zip';
 import { Movie, Cover } from './editor-film.ts';
@@ -10,7 +11,7 @@ export async function exportPages(
   registry: Registry,
   target: string,
   mode: 'one' | 'all',
-  posts: unknown,
+  posts: Post[],
   report: ReportRender,
   signal: AbortSignal,
 ) {
@@ -60,6 +61,6 @@ export async function exportPages(
   signal.throwIfAborted();
   report({ stage: 'check' });
   if (mode === 'one') return files[0];
-  files.push({ name: 'publish.json', input: new Blob([JSON.stringify(posts, null, 2)]) });
+  for (const { name, text } of postFiles(posts)) files.push({ name, input: new Blob([text]) });
   return { name: model.id + '-studio.zip', input: await downloadZip(files).blob() };
 }

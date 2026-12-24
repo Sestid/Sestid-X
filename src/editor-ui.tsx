@@ -277,7 +277,7 @@ function Editor() {
             registry,
             target,
             mode,
-            revision?.posts,
+            revision?.posts ?? [],
             (step) => setTask((prev) => ({ ...prev, step })),
             control.signal,
           );
