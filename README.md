@@ -1,11 +1,11 @@
 <h1 align="center"><img src="docs/readme/banner.svg" alt="Sestid X" width="100%"></h1>
 
-<p align="center"><strong>在 Codex 里发一篇文章，得到一条还能继续改的中文口播视频。</strong></p>
+<p align="center"><strong>在 Codex、Claude Code 或 Cursor 里发一篇文章，生成可继续编辑的中文口播视频。</strong></p>
 <p align="center">中英文文章 · 本地配音 · 动态图解 · 可编辑的 Remotion 工程</p>
 
 <p align="center">
   <a href="https://sestid.github.io/Sestid-X/"><strong>在线体验</strong></a>　·　
-  <a href="https://github.com/Sestid/Sestid-X/archive/refs/heads/main.zip"><strong>下载 Mac 版 ZIP</strong></a>　·　
+  <a href="https://github.com/Sestid/Sestid-X/releases/download/v2.0.0-rc.1/sestidx-2.0.0-rc.1.zip"><strong>下载独立 Skill · 2.0 RC1</strong></a>　·　
   <a href="#个人定制案例">个人定制案例</a>　·　
   <a href="#快速开始">快速开始</a>　·　
   <a href="#用文章生成视频">创作示例</a>　·　
@@ -107,14 +107,58 @@
 
 ## 快速开始
 
-**适用环境**　Apple Silicon Mac · 可运行本地命令的 Agent · 首次安装需联网，建议预留 15 GB 空间。
+**适用环境**　Apple Silicon Mac · 可执行本地命令的 Agent · 首次安装需联网，建议预留 15 GB。
 
-[独立 Skill 与多 Agent 安装说明](docs/agent-skill.md) · 支持轻量、标准、完整三种安装模式。已有工作区可直接复用。
+**[下载独立 Skill ZIP](https://github.com/Sestid/Sestid-X/releases/download/v2.0.0-rc.1/sestidx-2.0.0-rc.1.zip)**　·　[SHA-256 校验文件](https://github.com/Sestid/Sestid-X/releases/download/v2.0.0-rc.1/sestidx-2.0.0-rc.1.zip.sha256)　·　[2.0 RC1 预发布说明](https://github.com/Sestid/Sestid-X/releases/tag/v2.0.0-rc.1)
 
-1. **解压项目。** [下载 ZIP](https://github.com/Sestid/Sestid-X/archive/refs/heads/main.zip)，完整解压到长期使用的可写目录，保留隐藏的 `.agents` 文件夹。
-2. **安装。** 双击 `Install.command`。也可以用 Codex 打开项目根目录，输入「帮我安装并初始化 Sestid X」。安装结束后，在这个目录新建对话，[创作技能](.agents/skills/sestidx/SKILL.md) 会随项目加载。
-3. **跑通第一条。** 在 Codex 输入「生成 15 秒小行星样片」。随附的原稿和分镜可以直接用，无需抓取网页。
-4. **打开作品。** 双击 `Dashboard.command`，在「成片与发布」选择「给小行星掐表」，播放成片或进入剪辑。编辑时保留终端窗口，用完按 `Ctrl+C` 停止本次启动的服务。
+首次使用推荐安装独立 Skill。已有 Sestid X 工程和个人音色库的用户可直接[复用源码版](#复用源码版)，继续使用原目录里的配置和项目。
+
+### 1. 安装本地引擎
+
+将上面的 ZIP 和校验文件放入「下载」文件夹，保留原文件名。在 macOS 终端运行下列命令。若浏览器已自动解压，请从废纸篓恢复原 ZIP 或重新下载并保留压缩包。
+
+```bash
+cd "$HOME/Downloads" &&
+shasum -a 256 -c sestidx-2.0.0-rc.1.zip.sha256 &&
+mkdir -p "$HOME/Tools" &&
+mkdir "$HOME/Tools/Sestid-X-2.0.0-rc.1" &&
+unzip -q sestidx-2.0.0-rc.1.zip -d "$HOME/Tools/Sestid-X-2.0.0-rc.1" &&
+cd "$HOME/Tools/Sestid-X-2.0.0-rc.1/sestidx" &&
+bash scripts/engine.sh install --standard &&
+bash scripts/engine.sh doctor --standard
+```
+
+校验通过会显示 `OK`。版本目录已存在时，命令会停下以保护已有文件。若上次已解压，进入该目录下的 `sestidx`，重跑最后两条命令即可。标准版含九种预设音色和字幕对齐，需要克隆本人音色时将两处 `--standard` 换为 `--full`。已有逐句 WAV 的用户可选 `--lite`。
+
+### 2. 接入你的 Agent
+
+在同一终端选择一条安装命令，然后新开会话。每条命令都可单独复制执行。想同时接入三者，运行 `bash "$HOME/Tools/Sestid-X-2.0.0-rc.1/sestidx/scripts/engine.sh" skill install --user` 即可。
+
+| Agent | 安装到当前用户 | 在新会话中试用 |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/skills/) | `bash scripts/engine.sh skill install --user --agent codex` | 输入 `$sestidx 制作 15 秒小行星样片` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `bash scripts/engine.sh skill install --user --agent claude` | 输入 `/sestidx 制作 15 秒小行星样片` |
+| [Cursor](https://cursor.com/docs/context/skills) | `bash scripts/engine.sh skill install --user --agent cursor` | 打开 Agent 模式，输入「使用 sestidx 制作 15 秒小行星样片」 |
+
+用 `bash scripts/engine.sh skill status --user` 查看连接状态。Codex 和 Cursor 共用 `~/.agents/skills/sestidx`，Claude Code 使用 `~/.claude/skills/sestidx`。只在特定项目使用时，将 `--user` 换成 `--project "/项目绝对路径"`，再用 Agent 打开该目录。
+
+如果会话里没有出现技能，先检查入口是否显示 `linked`。若宿主限制目录链接或跨目录访问，直接打开 `~/.local/share/sestidx`，让 Agent「读取 `.agents/skills/sestidx/SKILL.md`，按其中的流程制作样片」。RC1 已验证 Codex 识别，Claude Code 和 Cursor 已验证入口命令，完整会话创作仍待实测。
+
+### 3. 制作与编辑
+
+样片自带脚本和分镜。试做成功后，在上表的会话中把「制作 15 秒小行星样片」换成下面的要求，并附上链接或正文。
+
+> 把这篇文章做成约 60 秒的中文口播，用 Dylan 配音，自动搭配音乐和音效。输出横竖屏视频、封面和五平台文案。
+
+默认成片和过程文件保存在 `~/.local/share/sestidx/projects/`。在访达按 `⌘⇧G`，输入 `~/.local/share/sestidx`，双击 `Dashboard.command`，从「成片与发布」播放视频或进入时间轴编辑。编辑期间保留终端窗口，用完按 `Ctrl+C` 停止服务。
+
+[查看配置、升级和卸载步骤](docs/agent-skill.md) · [本地配音与克隆](docs/07-local-narration.md)
+
+### 复用源码版
+
+已有工作区请在原项目根目录执行 `bash Install.command --check`。首次从源码运行可[下载完整源码 ZIP](https://github.com/Sestid/Sestid-X/archive/refs/heads/main.zip)，保留隐藏的 `.agents` 文件夹，解压后双击 `Install.command`。
+
+在原项目目录中，Codex 和 Cursor 可直接使用[项目 Skill](.agents/skills/sestidx/SKILL.md)。Claude Code 用户在项目根目录执行 `npm run sestidx -- skill install --agent claude`。新开会话后使用上表的试用指令，作品保存在当前工程的 `projects/`，双击根目录的 `Dashboard.command` 查看。
 
 <details>
 <summary>安装器会下载什么？如何自检？</summary>
@@ -186,7 +230,7 @@ npm run pilot
 - **试混音**　用轨道左侧的开关单独静音，或切换字幕、当前镜头素材的显隐。试听调整会影响导出。按 `⌘Z` 撤销，按 `⇧⌘Z` 重做。
 - **保存修改**　横屏、竖屏及封面分别调整。按 `⌘S` 保存到 `work/project/src/Root.tsx`，重新打开可继续编辑。撤销记录仅在当前页面有效。与 Remotion Studio 同时打开时，先保存当前窗口再切换。
 - **删除项目**　展开左上角项目列表，悬停在项目上，点击右侧垃圾桶。核对项目名和路径后确认，整个 `projects/<项目编号>/` 文件夹会移到 Mac 废纸篓，包含素材、成片和历史版本。清空前可在访达中放回原处，再刷新编辑器。
-- **改台词**　编辑器中的口播原文只读，改标题不会重配音。需要改稿、重配旁白或调整镜头时长时，在 Codex 中指定任务名和镜头。时间轴支持定位，暂不支持拖动片段重排。
+- **改台词**　编辑器中的口播原文只读，改标题不会重配音。需要改稿、重配旁白或调整镜头时长时，在 Agent 会话中指定任务名和镜头。时间轴支持定位，暂不支持拖动片段重排。
 
 ### 03　先看样片，再出完整版本
 
@@ -240,7 +284,7 @@ node src/cli.ts media --job frames --assets M90 --file docs/readme/orbit-wide.mp
 node src/cli.ts resume --job frames --plan examples/frames-plan.json
 ```
 
-第一步出现 `needs_agent` 是正常的。通常由 Codex 阅读资料并制作策划稿，本例在第三步直接载入现成的分镜。若 `frames` 已有同名任务，给三个命令换上同一个新任务名。示例使用 Serena 和未来电子配乐。想匹配图中的青绿色，在编辑器选择「横屏 → 画面」，将主题色改为 `#60DFD1`，再保存导出。
+第一步出现 `needs_agent` 是正常的。通常由当前 Agent 阅读资料并制作策划稿，本例在第三步直接载入现成的分镜。若 `frames` 已有同名任务，给三个命令换上同一个新任务名。示例使用 Serena 和未来电子配乐。想匹配图中的青绿色，在编辑器选择「横屏 → 画面」，将主题色改为 `#60DFD1`，再保存导出。
 
 </details>
 
@@ -268,12 +312,12 @@ node src/cli.ts resume --job frames --plan examples/frames-plan.json
 
 发原链接即可。程序检查同一任务保存的网页和本次请求后下载的 HTML，未匹配时直读原文。若直读失败，还会查找本机已核验的同页存档。首次访问受限且没有副本时，Agent 在权限允许的情况下使用宿主指定的浏览器。登录、验证或付费访问由有权访问的用户处理。
 
-若浏览器不允许自动操作，看到完整正文后按 **⌘S**，选「网页，只有 HTML」，以任意文件名存入 Mac 的「下载」目录。无需复制正文。等待期间会自动匹配，超时后告诉 Codex「已保存」即可续做。也可以直接将同页文件放到 `projects/<任务名>/wechat-article.html`。
+若浏览器不允许自动操作，看到完整正文后按 **⌘S**，选「网页，只有 HTML」，以任意文件名存入 Mac 的「下载」目录。无需复制正文。等待期间会自动匹配，超时后告诉当前 Agent「已保存」即可续做。也可以直接将同页文件放到 `projects/<任务名>/wechat-article.html`。
 
 <details>
 <summary>同页匹配、等待和恢复任务</summary>
 
-- `node src/cli.ts wechat-wait --job 任务名 --seconds 180` 仅在本机限时检查文件。匹配成功进入 `needs_agent`，由当前 Codex 会话核实内容并继续制作。
+- `node src/cli.ts wechat-wait --job 任务名 --seconds 180` 仅在本机限时检查文件。匹配成功进入 `needs_agent`，由当前 Agent 会话核实内容并继续制作。
 - `node src/cli.ts resume --job 任务名` 在缺少来源时重新匹配并尝试直读，不覆盖已有来源。历史副本有可能早于作者的修订，请留意 `work/source.json` 的 `recoveredFrom`、抓取或保存时间。
 
 程序只在下载目录顶层筛选本任务创建后修改的 HTML，检查文件头后再解析符合网址特征的候选。会核对网页原文标识、标题、公众号及正文，保留图片和视频候选。不会读取浏览器登录信息，也不会上传网页。下载的 HTML 归你保管，任务目录只为已核验来源增加本机校验记录。
