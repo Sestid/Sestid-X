@@ -14,7 +14,10 @@ export async function bundleEditor(film: string, pages?: Plugin) {
       {
         name: 'editor-film',
         setup(b) {
-          if (!pages) b.onResolve({ filter: /^\.\/pages-export\.ts$/ }, () => ({ external: true }));
+          if (!pages)
+            b.onResolve({ filter: /^\.\/pages-(export|download)\.ts$/ }, () => ({
+              external: true,
+            }));
           b.onResolve({ filter: /^\.\/editor-film\.ts$/ }, () => ({ path: film }));
           // Studio uses composition IDs for cover variants. Player has a single generic ID.
           b.onLoad({ filter: /Film\.tsx$/ }, (a) =>

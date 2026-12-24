@@ -101,7 +101,7 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
       labels: labels ?? [s.highlights[0], s.headline],
       values,
       unit,
-      detail,
+      detail: detail ?? '',
     };
   });
   // Keep the editorial plans as the source of truth for existing platform copy.
@@ -177,6 +177,8 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
     id,
     version: 'studio-v2',
     mediaBase,
+    speaker,
+    sources: spec.media.map((ref, i) => ({ ...ref, id: media[i].id })),
     shots,
     frames: body + 60,
     body,

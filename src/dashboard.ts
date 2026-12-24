@@ -4,7 +4,7 @@ import { extname, resolve } from 'node:path';
 import { mediaDirs } from './profile.ts';
 import { join, projectsRoot, read, root, write } from './io.ts';
 
-type FileLink = { name: string; url: string };
+type FileLink = { name: string; url: string; filename?: string };
 type Clip = FileLink & { poster?: string; width?: number; height?: number; seconds?: number };
 type Media = { videos: Clip[]; pictures: FileLink[]; audio: FileLink[]; files: FileLink[] };
 const empty = (): Media => ({ videos: [], pictures: [], audio: [], files: [] });

@@ -8,6 +8,9 @@ import { buildPages } from '../scripts/build-pages.mjs';
 import { publicContent, publicPath } from '../scripts/check-public.mjs';
 import { probe, ff } from '../src/io.ts';
 import { restoreDraft, saveDraft } from '../src/editor-online.ts';
+import { studioMedia, studioSource } from '../src/pages-project.ts';
+import { withHistory } from '../src/pages-library.ts';
+import { savedProps } from '../src/compose.ts';
 import { lanesFor } from '../src/editor-tracks.ts';
 
 test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间轴覆盖整条视频', async (t) => {
@@ -58,7 +61,36 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       } else assert.equal(post.chapters, '');
     }
     const base = 'studio/' + model.id + '/';
-    const docLinks = version.files.filter((f) => f.url.startsWith(base));
+    assert.equal(version.pictures.length, 6);
+    for (const [i, picture] of version.pictures.entries()) {
+      const target = model.ids.filter((k) => k.startsWith('Cover-'))[i];
+      const meta = probe(join(site, picture.url)).streams[0];
+      assert.deepEqual([meta.width, meta.height], model.sizes[target]);
+      assert.equal(picture.name, target.slice(6).replace('x', ':').replace('-', ' · '));
+      assets.add(picture.url);
+    }
+    const read = (name) => fs.readFileSync(join(site, base, name), 'utf8');
+    const docLinks = version.files.filter(
+      (f) =>
+        f.url.startsWith(base) && ['完整文案', ...names.map((n) => n + '文案')].includes(f.name),
+    );
+    for (const f of [...version.files, ...p.extras.files]) assets.add(f.url);
+    assert.equal(read('voice.md'), version.script);
+    assert.equal(read('captions.srt').match(/ --> /g).length, model.captions.length);
+    assert.deepEqual(JSON.parse(read('timeline.json')).timeline, model.shots);
+    assert.deepEqual(JSON.parse(read('plan.json')).props, model.props);
+    assert.deepEqual(
+      JSON.parse(read('assets.json')).map((a) => a.id),
+      model.media.map((m) => m.id),
+    );
+    assert.equal(JSON.parse(read('levels.json')).length, version.videos.length);
+    assert(read('review.md').includes('LUFS'));
+    assert(read('music.md').includes(model.props.Portrait.musicTrack));
+    assert.equal(p.extras.files.length, model.media.length);
+    const source = studioSource(model, model.props);
+    assert.deepEqual(savedProps(source['src/Root.tsx']), model.props);
+    assert.deepEqual(JSON.parse(source['src/film.json']), JSON.parse(read('timeline.json')));
+    for (const media of studioMedia(model)) assert(fs.statSync(join(site, base, media)).size > 0);
     assert.equal(docLinks.length, 6);
     for (const file of docLinks) {
       assets.add(file.url);
@@ -77,6 +109,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       }
     }
     assert.equal(model.mediaBase, base);
+    assert(model.shots.every((s) => typeof s.detail === 'string'));
     assert.equal(model.frames, model.body + 60);
     assert.equal(model.duck.length, model.body);
     assert(model.duck.includes(1));
@@ -147,7 +180,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     if (url.startsWith('studio/')) {
       assert.match(
         url,
-        /^studio\/[a-z]+\/(?:publish\.json|(?:douyin|kuaishou|channels|bilibili|xiaohongshu)\.md|article\/M\d+\.(jpg|mp4)|mix\.wav|brand\/(?:logo\.png|end-(?:9x16|16x9)\.mp4)|sound\/(?:effects\.wav|[a-z]+-01\.mp3))$/,
+        /^studio\/[a-z]+\/(?:covers\/(?:grid|(?:9x16|16x9|3x4)-[AB])\.jpg|captions\.srt|(?:levels|assets|plan|timeline|publish)\.json|(?:voice|music|review)\.md|(?:douyin|kuaishou|channels|bilibili|xiaohongshu)\.md|article\/M\d+\.(jpg|mp4)|mix\.wav|brand\/(?:logo\.png|end-(?:9x16|16x9)\.mp4)|sound\/(?:effects\.wav|[a-z]+-01\.mp3))$/,
       );
       continue;
     }
@@ -159,7 +192,29 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   const contents = fs
     .readdirSync(site, { recursive: true })
     .filter((p) => fs.statSync(join(site, p)).isFile());
-  assert.deepEqual(contents.sort(), ['editor.js', 'index.html', ...assets].sort());
+  const source = fs.readFileSync(join(site, 'studio/template.json'), 'utf8');
+  assert.doesNotMatch(source, /file:\/\/|\.local\/|\/Users\//);
+  const template = JSON.parse(source);
+  assert.deepEqual(
+    Object.keys(template).sort(),
+    [
+      'package.json',
+      'package-lock.json',
+      'README.md',
+      'loopback.cjs',
+      'tsconfig.json',
+      'src/Film.tsx',
+      'src/index.ts',
+      'src/soundGain.ts',
+      'src/Article.tsx',
+      'src/Diagram.tsx',
+      'src/Orbit.tsx',
+    ].sort(),
+  );
+  assert.deepEqual(
+    contents.sort(),
+    ['editor.js', 'index.html', 'studio/template.json', ...assets].sort(),
+  );
   assert(publicPath('.github/workflows/pages.yml'));
   assert(!publicPath('.github/workflows/other.yml'));
   assert.match(
@@ -168,6 +223,43 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   );
   const sample = models[0],
     other = models[1];
+  const saved = structuredClone(sample.props);
+  saved.Landscape.title = '历史版本';
+  const snapshot = {
+    project: sample.version + ':' + sample.id,
+    key: 'one',
+    created: 1,
+    props: saved,
+    outputs: [{ id: 'Landscape', input: new Blob(['movie']), name: 'test.mp4' }],
+  };
+  const history = withHistory(
+    { catalog, items },
+    models,
+    [
+      snapshot,
+      {
+        ...snapshot,
+        key: 'two',
+        created: 2,
+        outputs: [{ id: 'Cover-3x4-B', input: new Blob(['cover']), name: 'test.jpg' }],
+      },
+      { ...snapshot, project: 'old:' + sample.id },
+    ],
+    () => 'blob:test',
+  );
+  const first = history.catalog[0];
+  assert.equal(first.active, 'two');
+  assert.deepEqual(
+    first.versions.map((v) => v.key),
+    ['two', 'one', 'demo'],
+  );
+  assert.equal(first.versions[0].pictures[0].name, '3:4 · B');
+  assert.equal(first.versions[0].videos.length, 0);
+  assert.equal(first.versions[1].videos[0].filename, 'test.mp4');
+  assert.equal(first.versions[1].title, '历史版本');
+  assert.equal(first.versions[1].files.length, 13);
+  assert.equal(catalog[0].versions.length, 1);
+  assert.equal(history.catalog[1].versions.length, 1);
   globalThis.localStorage = w.localStorage;
   globalThis.location = w.location;
   try {
@@ -212,6 +304,9 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     'https://sestid.github.io/Sestid-X/media/orbit-wide.mp4',
   );
   assert(!w.document.querySelector('.trashButton,.exportTrigger'));
+  assert.equal(w.document.querySelectorAll('.resultGallery button').length, 6);
+  assert(w.document.querySelector('.resultActions .studioDownload'));
+  assert(w.document.querySelector('[aria-label="刷新项目库"]'));
   assert.deepEqual(requests, []);
   let copied = '';
   Object.defineProperty(w.navigator, 'clipboard', {

@@ -1,3 +1,4 @@
+import { subtitles } from './subtitles.ts';
 import fs from 'node:fs';
 import { buildQwen, qwenVoice } from './qwen.ts';
 import { digest, exists, exec, ff, hash, join, json, mkdir, probe, safe, write } from './io.ts';
@@ -32,7 +33,7 @@ export function voicePolicy(recorded: boolean, voice = 'Tingting') {
           '仅供本机非商业试听，请勿公开分发系统语音。请用有授权的逐句 WAV 重新生成。参阅 [macOS 15 许可第 2F 条](https://www.apple.com/legal/sla/docs/macOSSequoia.pdf#page=3)。',
       };
 }
-const stamp = (ms: number) => new Date(ms).toISOString().slice(11, 23).replace('.', ',');
+
 export function buildVoice(
   dir: string,
   cache: string,
@@ -171,10 +172,5 @@ function mixAudio(
     throw Error('混音时长发生变化');
   write(join(dir, 'alignment.json'), captions);
   write(join(dir, 'receipts.json'), receipts);
-  write(
-    join(dir, 'captions.srt'),
-    captions
-      .map((c, i) => `${i + 1}\n${stamp(c.startMs)} --> ${stamp(c.endMs)}\n${c.text}\n`)
-      .join('\n'),
-  );
+  write(join(dir, 'captions.srt'), subtitles(captions));
 }

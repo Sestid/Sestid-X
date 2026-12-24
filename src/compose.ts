@@ -7,14 +7,21 @@ import type { buildVoice } from './audio.ts';
 import { catalog, prepareSound, type SoundPlan } from './sound.ts';
 import { assetName, type Asset } from './media.ts';
 import {
-  dimensions,
-  targets,
+  scenesCode,
+  rootCode,
   filmDefaults,
   type Design,
   type Registry,
   type Props,
 } from './film-defaults.ts';
-export { dimensions, targets, type Design, type Registry, type Props } from './film-defaults.ts';
+export {
+  dimensions,
+  targets,
+  rootCode,
+  type Design,
+  type Registry,
+  type Props,
+} from './film-defaults.ts';
 // Parse literals without executing an edited project.
 export function savedProps(
   src: string,
@@ -94,27 +101,6 @@ export function merge(
   return result;
 }
 export const defaults = filmDefaults.bind(null, profile);
-export function rootCode(registry: Registry, frames: number, perShot = false) {
-  return `import React from 'react';
-import { Composition, Still } from 'remotion';
-import { Movie, Cover, schema${perShot ? ', movieSchema' : ''} } from './Film';
-
-export const RemotionRoot = () => <>
-${targets
-  .map((id, i) => {
-    const [width, height] =
-      i < 2
-        ? i
-          ? [1920, 1080]
-          : [1080, 1920]
-        : dimensions[id.split('-')[1] as keyof typeof dimensions];
-    return `  <${i < 2 ? 'Composition' : 'Still'} id="${id}" component={${i < 2 ? 'Movie' : 'Cover'}} width={${width}} height={${height}} ${i < 2 ? 'fps={30} durationInFrames={' + frames + '}' : ''}
-    schema={${i < 2 && perShot ? 'movieSchema' : 'schema'}}
-    defaultProps={${JSON.stringify(registry[id], null, 4)}} />`;
-  })
-  .join('\n')}
-</>;\n`;
-}
 export function compose(
   project: string,
   design: Design,
@@ -217,14 +203,6 @@ export function compose(
     kicker: design.kicker,
     theme: design.theme,
   });
-  write(
-    join(project, 'src/Scenes.tsx'),
-    `import React from 'react';
-import { Sequence } from 'remotion';
-import { Shot, type Style } from './Film';
-export const Scenes=({p}:{p:Style})=><>
-${audio.timeline.map((s, i) => `  <Sequence name="${s.id}" from={${s.from}} durationInFrames={${s.frames}}><Shot n={${i}} p={p}/></Sequence>`).join('\n')}
-</>;\n`,
-  );
+  write(join(project, 'src/Scenes.tsx'), scenesCode(audio.timeline));
   return props;
 }

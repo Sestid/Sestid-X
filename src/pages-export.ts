@@ -1,4 +1,7 @@
-import { postFiles, type Post } from './social.ts';
+import type { Post } from './social.ts';
+import { example } from './editor-online.ts';
+import { documents } from './pages-project.ts';
+import type { Output } from './pages-library.ts';
 import { renderMediaOnWeb, renderStillOnWeb } from '@remotion/web-renderer';
 import { downloadZip } from 'client-zip';
 import { Movie, Cover } from './editor-film.ts';
@@ -16,7 +19,7 @@ export async function exportPages(
   signal: AbortSignal,
 ) {
   const jobs = mode === 'all' ? model.ids : [target];
-  const files: { name: string; input: Blob }[] = [];
+  const outputs: Output[] = [];
   for (const [i, id] of jobs.entries()) {
     signal.throwIfAborted();
     const cover = id.startsWith('Cover');
@@ -56,11 +59,13 @@ export async function exportPages(
           })
         ).getBlob();
     if (!blob.size) throw Error('没有生成有效文件，请重试。');
-    files.push({ name: model.id + '-' + id + (cover ? '.jpg' : '.mp4'), input: blob });
+    outputs.push({ id, name: model.id + '-' + id + (cover ? '.jpg' : '.mp4'), input: blob });
   }
   signal.throwIfAborted();
   report({ stage: 'check' });
-  if (mode === 'one') return files[0];
-  for (const { name, text } of postFiles(posts)) files.push({ name, input: new Blob([text]) });
-  return { name: model.id + '-studio.zip', input: await downloadZip(files).blob() };
+  if (mode === 'one') return { ...outputs[0], outputs };
+  const files: { name: string; input: Blob }[] = [...outputs];
+  for (const { name, text } of documents(example(model.id), registry, posts))
+    files.push({ name, input: new Blob([text]) });
+  return { outputs, name: model.id + '-studio.zip', input: await downloadZip(files).blob() };
 }

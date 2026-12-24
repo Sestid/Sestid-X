@@ -1,6 +1,14 @@
+import { loadHistory, remember, forget, versionProps } from './pages-library.ts';
 import { Timeline } from './editor-timeline.tsx';
 import { Results, ProjectInfo, Mark, loadCatalog } from './editor-results.tsx';
-import { editorData, online, repository, restoreDraft, saveDraft } from './editor-online.ts';
+import {
+  example,
+  editorData,
+  online,
+  repository,
+  restoreDraft,
+  saveDraft,
+} from './editor-online.ts';
 import {
   ProjectPicker,
   ExportPanel,
@@ -81,13 +89,32 @@ function Editor() {
   const revision = project?.versions.find((v) => v.key === project.active);
   const refreshId = useRef(0);
   async function refresh() {
-    if (online) return;
     const seq = ++refreshId.current;
+    if (online) {
+      const data = await loadHistory();
+      if (seq !== refreshId.current) {
+        data.dispose();
+        return;
+      }
+      setCatalog(data.catalog);
+      setProjects(data.items);
+      setRelease(() => data.dispose);
+      return;
+    }
     const data = await loadCatalog();
     if (seq !== refreshId.current) return;
     setCatalog(data.catalog);
     setProjects(data.items);
   }
+  const [release, setRelease] = useState<() => void>();
+  useEffect(() => release, [release]);
+  useEffect(() => {
+    if (!online) return;
+    void refresh().catch(() => setNotice('无法读取浏览器版本库'));
+    return () => {
+      ++refreshId.current;
+    };
+  }, []);
   function view(results: boolean) {
     if (results === reviewing) return;
     player.current?.pause();
@@ -104,7 +131,10 @@ function Editor() {
     }
     url.searchParams.set('job', id);
     window.history.replaceState(null, '', url);
-    if (results) void refresh().catch((e) => setErr(e.message));
+    if (results)
+      void refresh().catch(() =>
+        online ? setNotice('无法刷新浏览器版本库') : setErr('无法刷新本机项目库。'),
+      );
   }
   const [registry, setRegistry] = useState(initial),
     [target, setTarget] = useState(ids[0]);
@@ -142,6 +172,19 @@ function Editor() {
   );
   const busy = saving || task.busy;
   async function trash(item: ProjectItem) {
+    if (online) {
+      await forget(item.id);
+      if (item.id === id) {
+        setRegistry(model.props);
+        setSaved(model.props);
+        setUndo([]);
+        setRedo([]);
+        setTask(emptyTask);
+      }
+      await refresh();
+      setNotice('已清理浏览器中的项目数据');
+      return;
+    }
     const result = await api('trash', { identity: item.identity, confirm: item.id }, item.id);
     if (result.removed !== item.id) throw Error('未能确认删除结果，请刷新列表后核对。');
     if (item.id === id) {
@@ -283,13 +326,20 @@ function Editor() {
           );
           control.signal.throwIfAborted();
           const download = URL.createObjectURL(result.input);
+          let note = '已保存到「成片与发布」，可在当前浏览器查看历史版本。';
+          try {
+            await remember(example(id), registry, result.outputs);
+            await refresh();
+          } catch {
+            note = '浏览器版本库不可用或空间不足，请立即下载保存。';
+          }
           setTask((prev) => ({
             ...prev,
             busy: false,
             download,
             filename: result.name,
             finished: Date.now(),
-            note: '已按当前剪辑渲染，点击下载保存到设备。',
+            note,
           }));
         }
         return;
@@ -493,7 +543,7 @@ function Editor() {
         </div>
         {!reviewing && (
           <ProjectPicker
-            current={current}
+            current={projects.find((p) => p.id === id) ?? current}
             items={projects}
             disabled={saving || (online && task.busy)}
             currentBlock={
@@ -508,7 +558,7 @@ function Editor() {
           />
         )}
         <div className="status">
-          {reviewing && !online && <span title={current.title}>剪辑中 · {current.title}　</span>}
+          {reviewing && started && <span title={current.title}>剪辑中 · {current.title}　</span>}
           {saving
             ? '正在保存'
             : dirty
@@ -602,6 +652,30 @@ function Editor() {
           catalog={catalog}
           current={id}
           refresh={refresh}
+          onRestore={
+            online && !busy
+              ? async (job, key) => {
+                  if (
+                    !window.confirm(
+                      '将这个版本的全部画幅恢复为当前草稿？会覆盖该案例的现有草稿，导出记录会保留。',
+                    )
+                  )
+                    return;
+                  const m = example(job);
+                  const props = await versionProps(m, key);
+                  saveDraft(m, props);
+                  if (job === id) {
+                    setRegistry(props);
+                    setSaved(props);
+                    setUndo([]);
+                    setRedo([]);
+                    setTask(emptyTask);
+                    setNotice('已恢复到所选版本');
+                    view(false);
+                  } else location.href = '?job=' + encodeURIComponent(job);
+                }
+              : undefined
+          }
           onEdit={(job) => {
             if (job === id) view(false);
             else if (dirty || busy)
@@ -762,7 +836,13 @@ function Editor() {
             )}
           </h2>
           {info && project ? (
-            <ProjectInfo key={revision?.key} project={project} revision={revision} compact />
+            <ProjectInfo
+              key={revision?.key}
+              project={project}
+              revision={revision}
+              draft={registry}
+              compact
+            />
           ) : (
             <>
               <nav>

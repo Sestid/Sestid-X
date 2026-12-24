@@ -3,6 +3,9 @@ import { memo, useEffect, useRef, useState } from 'react';
 import type { LibraryProject as Project } from './dashboard.ts';
 import type { ProjectItem } from './editor-controls.tsx';
 import { online } from './editor-online.ts';
+import { StudioDownload, StemPlayer } from './pages-tools.tsx';
+import type { Registry } from './film-defaults.ts';
+import { forget } from './pages-library.ts';
 
 type Revision = Project['versions'][number];
 type Media = Project['extras'];
@@ -137,7 +140,7 @@ function Files({ items, label }: { items: Media['files']; label: string }) {
           href={asset(f.url)}
           target="_blank"
           rel="noopener"
-          download={/\.(zip|srt|html)$/i.test(f.url) || (online && /\.(md|json)$/i.test(f.url))}
+          download={f.filename || online || /\.(zip|srt|html)$/i.test(f.url)}
         >
           {f.name}
           <Mark name="download" />
@@ -166,10 +169,12 @@ export const ProjectInfo = memo(function ProjectInfo({
   project: p,
   revision: r,
   compact = false,
+  draft,
 }: {
   project: Project;
   revision?: Revision;
   compact?: boolean;
+  draft?: Registry;
 }) {
   const [selected, select] = useState('');
   const tabs = [
@@ -201,14 +206,33 @@ export const ProjectInfo = memo(function ProjectInfo({
           </>
         ) : (
           <>
+            {online && r && (
+              <>
+                {draft && (
+                  <StudioDownload id={p.id} revision={r.key} posts={r.posts} draft={draft} />
+                )}
+                <Copy label="复制 Studio 启动命令" text="npm ci && npm run studio" />
+                <p className="studioNote">解压工程后，在工程目录用 Node 24 运行上面的命令。</p>
+              </>
+            )}
             {p.studio && !online && (
               <Copy label="复制 Studio 启动命令" text={'npm run studio -- --job ' + p.id} />
             )}
-            <Files label={'所选版本 · ' + r?.key} items={r?.files || []} />
+            <Files
+              label={
+                online
+                  ? r?.key === 'demo'
+                    ? '公开样片与剪辑资料'
+                    : '所选导出版本'
+                  : '所选版本 · ' + r?.key
+              }
+              items={r?.files || []}
+            />
             <Files label="项目资料" items={p.extras.files} />
+            {online && r && <StemPlayer id={p.id} revision={r.key} draft={draft} />}
             {!!audio.length && (
               <>
-                <div className="resultLabel">音频与分轨</div>
+                <div className="resultLabel">{online ? '原始音频素材' : '音频与分轨'}</div>
                 <AudioList audio={audio} />
               </>
             )}
@@ -271,7 +295,11 @@ function Gallery({ pictures }: { pictures: Media['pictures'] }) {
           <button aria-label="下一张" onClick={() => move(1)}>
             ›
           </button>
-          <a className="resultBtn outline" href={asset(image.url)} download>
+          <a
+            className="resultBtn outline"
+            href={asset(image.url)}
+            download={image.filename || true}
+          >
             下载原图
           </a>
           <button aria-label="关闭图片" onClick={() => dialog.current?.close()}>
@@ -354,8 +382,9 @@ type LibraryProps = {
   current?: string;
   refresh: () => Promise<void>;
   onEdit: (id: string) => void;
+  onRestore?: (id: string, key: string) => Promise<void>;
 };
-export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
+export function Results({ catalog, current, refresh, onEdit, onRestore }: LibraryProps) {
   const [selected, select] = useState(
     () => new URLSearchParams(location.hash.slice(1)).get('id') || current,
   );
@@ -375,7 +404,9 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
   const video = media?.videos[index] ?? media?.videos[0];
   const shown = catalog.filter(
     (i) =>
-      (filter === '全部' || filter === i.kind) &&
+      (filter === '全部' ||
+        filter === i.kind ||
+        (filter === '已导出' && i.active !== 'demo' && online)) &&
       [i.title, i.id, i.status, ...i.versions.map((v) => v.voice)]
         .join(' ')
         .toLowerCase()
@@ -423,26 +454,26 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
       <aside className="resultLibrary">
         <h2>
           项目库 <small>{shown.length}</small>
-          {!online && (
-            <button
-              aria-label="刷新项目库"
-              title="刷新项目库"
-              disabled={loading}
-              onClick={async () => {
-                setLoading(true);
-                setError('');
-                try {
-                  await refresh();
-                } catch {
-                  setError('刷新失败，请检查本机服务。');
-                } finally {
-                  setLoading(false);
-                }
-              }}
-            >
-              <Mark name="refresh" />
-            </button>
-          )}
+          <button
+            aria-label="刷新项目库"
+            title="刷新项目库"
+            disabled={loading}
+            onClick={async () => {
+              setLoading(true);
+              setError('');
+              try {
+                await refresh();
+              } catch {
+                setError(
+                  online ? '无法读取版本库，请检查浏览器存储权限。' : '刷新失败，请检查本机服务。',
+                );
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            <Mark name="refresh" />
+          </button>
         </h2>
         <label>
           <Mark name="search" />
@@ -457,13 +488,14 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
           <kbd>/</kbd>
         </label>
         <nav>
-          {(online ? ['全部', '入门样片', '定制案例'] : ['全部', '视频', '试听', '其他']).map(
-            (f) => (
-              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {f}
-              </button>
-            ),
-          )}
+          {(online
+            ? ['全部', '入门样片', '定制案例', '已导出']
+            : ['全部', '视频', '试听', '其他']
+          ).map((f) => (
+            <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f}
+            </button>
+          ))}
         </nav>
         <div className="resultRows">
           {shown.map((item) => {
@@ -517,17 +549,16 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
                 <span>
                   {r && r.key !== p.active ? '历史版本' : r && !video ? '预览' : p.status}
                 </span>
-                {!!p.updated && <time title="项目更新时间">{date(p.updated)}</time>}
+                {online
+                  ? r && 'created' in r && <time>{date(Number(r.created))}</time>
+                  : !!p.updated && <time title="项目更新时间">{date(p.updated)}</time>}
                 {voice(r?.voice)}
-                {online ? (
-                  <span>剪辑使用重新配音的多轨示例</span>
-                ) : (
-                  !!p.versions.length && <span>{p.versions.length} 个版本</span>
-                )}
+                {online && r?.key === 'demo' && <span>剪辑与封面使用重新配音的多轨示例</span>}
+                {!!p.versions.length && <span>{p.versions.length} 个版本</span>}
               </div>
             </div>
             <div className="resultActions">
-              {r && !online && (
+              {r && (!online || p.versions.length > 1) && (
                 <select
                   aria-label="历史版本"
                   value={r.key}
@@ -536,20 +567,77 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
                     choose(0);
                   }}
                 >
-                  {p.versions.map((v) => (
+                  {p.versions.map((v, i) => (
                     <option key={v.key} value={v.key}>
-                      {v.key}
+                      {online
+                        ? v.key === 'demo'
+                          ? '公开样片'
+                          : '导出 ' +
+                            (p.versions.length - 1 - i) +
+                            (v.videos.length === 2
+                              ? ' · 完整'
+                              : v.videos.length
+                                ? ' · ' + v.videos[0].name
+                                : '')
+                        : v.key}
                       {v.key === p.active ? ' · 当前' : ''}
-                      {v.videos.length ? '' : ' · 预览'}
+                      {v.videos.length ? '' : online ? ' · 封面' : ' · 预览'}
                     </option>
                   ))}
                 </select>
               )}
-              {p.studio && (!r || r.key === p.active) && (
+              {online && r && r.key !== 'demo' && onRestore && (
+                <button
+                  className="outline"
+                  disabled={loading}
+                  onClick={async () => {
+                    try {
+                      await onRestore(p.id, r.key);
+                    } catch {
+                      setError('无法恢复版本，请刷新项目库并检查存储权限。');
+                    }
+                  }}
+                >
+                  恢复到剪辑
+                </button>
+              )}
+              {online && r && r.key !== 'demo' && (
+                <button
+                  className="outline removeVersion"
+                  disabled={loading}
+                  onClick={async () => {
+                    if (!confirm('永久删除本浏览器中所选的导出版本？草稿和公开样片会保留。'))
+                      return;
+                    setLoading(true);
+                    try {
+                      await forget(p.id, r.key);
+                      await refresh();
+                      setVersion('');
+                      choose(0);
+                    } catch {
+                      setError('删除失败，请刷新版本库后重试。');
+                    } finally {
+                      setLoading(false);
+                    }
+                  }}
+                >
+                  删除此版
+                </button>
+              )}
+              {p.studio && (!r || r.key === p.active || (online && r.key === 'demo')) && (
                 <button className={online ? 'primary' : 'outline'} onClick={() => onEdit(p.id)}>
                   <Mark name="edit" />
-                  {online ? '体验剪辑' : current === p.id ? '返回剪辑' : '编辑此项目'}
+                  {online
+                    ? r?.key === 'demo'
+                      ? '体验剪辑'
+                      : '继续剪辑'
+                    : current === p.id
+                      ? '返回剪辑'
+                      : '编辑此项目'}
                 </button>
+              )}
+              {online && r && (
+                <StudioDownload key={key} id={p.id} revision={r.key} posts={r.posts} />
               )}
               {!online && (
                 <button className="outline" onClick={openFolder}>
@@ -560,11 +648,11 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
               {video && (
                 <a
                   className={online ? 'resultBtn outline' : 'resultBtn primary'}
-                  download
+                  download={video.filename || true}
                   href={asset(video.url)}
                 >
                   <Mark name="download" />
-                  {online ? '下载原片' : '下载成片'}
+                  {online && r?.key === 'demo' ? '下载原片' : '下载成片'}
                 </a>
               )}
             </div>

@@ -6,18 +6,30 @@ import type { Catalog } from './editor-results.tsx';
 declare const __SESTID_PAGES__: boolean;
 export const online = typeof __SESTID_PAGES__ !== 'undefined' && __SESTID_PAGES__;
 export const repository = 'https://github.com/Sestid/Sestid-X';
-type Example = Model & { mediaBase: string; theme: string; kicker: string; focus: string };
+export type Example = Model & {
+  sources: unknown[];
+  speaker: string;
+  mediaBase: string;
+  theme: string;
+  kicker: string;
+  focus: string;
+};
+let inputs: Catalog & { models: Example[] };
+export function samples() {
+  return (inputs ??= JSON.parse(document.getElementById('data')!.textContent!));
+}
+export function example(id = new URLSearchParams(location.search).get('job')) {
+  const { models } = samples();
+  return models.find((m) => m.id === id) ?? models[0];
+}
 export function editorData(): Model &
   Catalog &
   Partial<Pick<Example, 'mediaBase' | 'theme' | 'kicker' | 'focus'>> {
-  const data = JSON.parse(document.getElementById('data')!.textContent!);
-  if (!online) return data;
-  const { models, catalog, items } = data as Catalog & { models: Example[] };
-  const requested = new URLSearchParams(location.search).get('job');
-  const sample = models.find((m) => m.id === requested) ?? models[0];
-  return { ...sample, catalog, items };
+  if (!online) return JSON.parse(document.getElementById('data')!.textContent!);
+  const { catalog, items } = samples();
+  return { ...example(), catalog, items };
 }
-const draftKey = (model: Model) =>
+export const draftKey = (model: Model) =>
   'sestidx:' + location.pathname + ':' + model.version + ':' + model.id;
 export function restoreDraft(model: Model) {
   const result = structuredClone(model.props);

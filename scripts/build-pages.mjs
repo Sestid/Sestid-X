@@ -1,6 +1,9 @@
 // The public site has its own inputs. Never import the local dashboard scanner or profile.
 import fs from 'node:fs';
-import { postFiles } from '../src/social.ts';
+import { audioLevels } from '../src/levels.ts';
+import { probe } from '../src/io.ts';
+import { documents } from '../src/pages-project.ts';
+import { studioTemplate, renderCovers } from './pages-studio.mjs';
 import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { bundleEditor } from '../src/editor-bundle.ts';
@@ -64,11 +67,42 @@ export async function buildPages(parent) {
         tmp,
         footage,
       });
-      const social = postFiles(posts).map(({ name, text, label }) => {
+      const docs = documents(model, model.props, posts).map(({ name, text, label }) => {
         const url = model.mediaBase + name;
         fs.writeFileSync(join(out, url), text);
         return { name: label, url };
       });
+      const levels = videos.map((v) => {
+        const path = join(out, v.url);
+        const meta = probe(path);
+        const stream = meta.streams.find((s) => s.codec_type === 'video');
+        if (!stream || !meta.streams.some((s) => s.codec_type === 'audio'))
+          throw Error('样片音视频不完整 ' + id);
+        Object.assign(v, {
+          width: stream.width,
+          height: stream.height,
+          seconds: Number(meta.format.duration),
+        });
+        return { name: v.name, ...audioLevels(path) };
+      });
+      const review = videos.map((v, i) =>
+        [
+          v.name,
+          v.width + ' × ' + v.height,
+          v.seconds.toFixed(2) + ' 秒',
+          levels[i].integratedLUFS + ' LUFS',
+          levels[i].truePeakDbTP + ' dBTP',
+          ...levels[i].warnings,
+        ].join(' · '),
+      );
+      for (const [filename, name, text] of [
+        ['levels.json', '原片响度报告', JSON.stringify(levels, null, 2)],
+        ['review.md', '原片质量检查', ['# 公开原片 · 音视频检查', ...review].join('\n\n')],
+      ]) {
+        const url = model.mediaBase + filename;
+        fs.writeFileSync(join(out, url), text);
+        docs.push({ name, url });
+      }
       const version = {
         key: 'demo',
         title,
@@ -76,9 +110,14 @@ export async function buildPages(parent) {
         posts,
         script,
         videos,
-        pictures: [{ name: '样片预览', url: thumb }],
+        pictures: model.ids
+          .filter((id) => id.startsWith('Cover-'))
+          .map((id) => ({
+            name: id.slice(6).replace('x', ':').replace('-', ' · '),
+            url: model.mediaBase + 'covers/' + id.slice(6) + '.jpg',
+          })),
         audio,
-        files: [...videos, ...social],
+        files: [...videos, ...docs, { name: '画面校样', url: model.mediaBase + 'covers/grid.jpg' }],
       };
       catalog.push({
         id,
@@ -89,11 +128,22 @@ export async function buildPages(parent) {
         studio: true,
         active: 'demo',
         versions: [version],
-        extras: { videos: [], pictures: [], audio: [], files: [] },
+        extras: {
+          videos: [],
+          pictures: [],
+          audio: [],
+          files: model.media.map((a) => ({
+            name: (a.kind === 'video' ? '视频' : '图片') + ' · ' + a.id,
+            url: model.mediaBase + 'article/' + a.id + (a.kind === 'video' ? '.mp4' : '.jpg'),
+          })),
+        },
       });
       items.push({ id, title, poster: thumb });
       models.push(model);
     }
+    const source = studioTemplate();
+    fs.writeFileSync(join(out, 'studio/template.json'), JSON.stringify(source));
+    await renderCovers(out, models, source);
     const template = join(root, 'templates/remotion/src');
     const result = await bundleEditor(join(template, 'Film.tsx'), {
       name: 'public-project',

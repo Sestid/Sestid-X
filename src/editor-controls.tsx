@@ -97,17 +97,19 @@ function TrashDialog({
     >
       <h2 id="trashTitle">
         <Glyph name="trash" />
-        删除项目？
+        {online ? '清理浏览器数据？' : '删除项目？'}
       </h2>
       <div className="exportJob">
         <Thumbnail item={item} />
         <span className="jobText">
           <b>{item.title}</b>
-          <small>projects/{item.id}/</small>
+          <small>{online ? item.id : 'projects/' + item.id + '/'}</small>
         </span>
       </div>
       <p id="trashInfo">
-        整个本地项目文件夹将移到废纸篓，包括工程、素材、成片和所有历史版本。清空废纸篓前可在访达中恢复。
+        {online
+          ? '将永久删除此案例在当前浏览器中的草稿和所有导出版本。公开案例和已下载的文件会保留。'
+          : '整个本地项目文件夹将移到废纸篓，包括工程、素材、成片和所有历史版本。清空废纸篓前可在访达中恢复。'}
       </p>
       {(blocked || error) && (
         <p className="problem" role="alert">
@@ -119,7 +121,7 @@ function TrashDialog({
           取消
         </button>
         <button className="trashConfirm" disabled={!!blocked || pending} onClick={confirm}>
-          {pending ? '正在移入…' : '移到废纸篓'}
+          {pending ? '处理中…' : online ? '确认清理' : '移到废纸篓'}
         </button>
       </div>
     </dialog>
@@ -283,22 +285,22 @@ export function ProjectPicker({
                   </span>
                   {item.id === current.id && <Glyph name="tick" />}
                 </button>
-                {!online && (
-                  <button
-                    className="trashButton"
-                    type="button"
-                    aria-label={'删除项目 · ' + item.title + ' · ' + item.id}
-                    title="删除项目及本地文件夹"
-                    tabIndex={cursor === i ? 0 : -1}
-                    disabled={disabled}
-                    onClick={() => {
-                      pause();
-                      setDeleting(item);
-                    }}
-                  >
-                    <Glyph name="trash" />
-                  </button>
-                )}
+                <button
+                  className="trashButton"
+                  type="button"
+                  aria-label={
+                    (online ? '清理浏览器数据 · ' : '删除项目 · ') + item.title + ' · ' + item.id
+                  }
+                  title={online ? '清理草稿与已导出版本' : '删除项目及本地文件夹'}
+                  tabIndex={cursor === i ? 0 : -1}
+                  disabled={disabled}
+                  onClick={() => {
+                    pause();
+                    setDeleting(item);
+                  }}
+                >
+                  <Glyph name="trash" />
+                </button>
               </div>
             ))}
           </div>
@@ -313,7 +315,7 @@ export function ProjectPicker({
               blocked={deleting.id === current.id ? currentBlock : undefined}
               onTrash={async (item) => {
                 await onTrash(item);
-                setCursor(Math.max(0, Math.min(cursor, rows.length - 2)));
+                if (!online) setCursor(Math.max(0, Math.min(cursor, rows.length - 2)));
               }}
               dismiss={() => setDeleting(null)}
             />
