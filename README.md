@@ -4,6 +4,7 @@
 <p align="center">中英文文章 · 本地配音 · 动态图解 · 可编辑的 Remotion 工程</p>
 
 <p align="center">
+  <a href="https://sestid.github.io/Sestid-X/"><strong>在线体验</strong></a>　·　
   <a href="https://github.com/Sestid/Sestid-X/archive/refs/heads/main.zip"><strong>下载 Mac 版 ZIP</strong></a>　·　
   <a href="#个人定制案例">个人定制案例</a>　·　
   <a href="#快速开始">快速开始</a>　·　
@@ -11,6 +12,10 @@
   <a href="#编辑与导出">编辑与导出</a>　·　
   <a href="#常见问题">常见问题</a>
 </p>
+
+打开[在线项目库](https://sestid.github.io/Sestid-X/)，从 6 个案例里选一条，点击 **体验剪辑**。也可以[直接打开小行星时间轴](https://sestid.github.io/Sestid-X/?job=orbit)，拖动播放头，修改章节标题、颜色和原片音量，再点 **保存草稿**。重新打开同一浏览器即可继续。
+
+在线体验使用已合成的公开样片。新增的标题层和音量设置只保存在当前浏览器，下载的是原片。生成视频、修改原始图层、独立混音及导出修改后的 MP4 请使用 Mac 版。
 
 ## 个人定制案例
 

@@ -13,6 +13,7 @@ const list = (...args) =>
     .split('\0')
     .filter(Boolean);
 const top = new Set([
+  '.github/workflows/pages.yml',
   '.gitignore',
   'AGENTS.md',
   'Install.command',

@@ -1917,6 +1917,153 @@
           display: none;
         }
       }
+      .online .resultBtn.outline {
+        color: var(--ink);
+      }
+      .online .resultBtn.outline:hover {
+        background: #292a31;
+      }
+      .online .jobRow [role='option'] > svg {
+        visibility: visible;
+      }
+      .online .resultThumb img {
+        object-fit: contain;
+        background: #0c0c10;
+      }
+      .online .resultGallery button {
+        max-width: 245px;
+      }
+      .online .resultGallery img {
+        height: 139px;
+      }
+      .online .projectInfo {
+        min-height: 0;
+      }
+      .online .status {
+        color: #ffbe89;
+      }
+      .online .repoLink {
+        font-size: 13px;
+      }
+      .online .resultActions .primary {
+        padding-inline: 18px;
+      }
+      .online .modeSwitch button {
+        padding-inline: 9px;
+      }
+      @media (max-width: 1100px) {
+        .online main:not(.reviewing) .repoLink {
+          display: none;
+        }
+        .online .logo {
+          font-size: 0;
+          gap: 0;
+        }
+      }
+      @media (max-width: 880px) {
+        .online .reviewing .repoLink {
+          margin-left: auto;
+        }
+        .online main:not(.reviewing) {
+          min-width: 0;
+          height: auto;
+          min-height: 100dvh;
+          grid-template-columns: 1fr;
+          grid-template-rows: auto minmax(310px, 46dvh) auto minmax(285px, auto);
+        }
+        .online main:not(.reviewing) header {
+          grid-row: 1;
+          flex-wrap: wrap;
+          gap: 5px;
+          padding: 8px 10px;
+        }
+        .online main:not(.reviewing) .logo,
+        .online .left {
+          display: none;
+        }
+        .online .picker {
+          order: 2;
+          flex: 1 0 50%;
+          max-width: 55vw;
+        }
+        .online .projectMenu {
+          width: min(94vw, 400px);
+        }
+        .online .status {
+          order: 3;
+          display: block;
+          max-width: 34vw;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .online .actions {
+          margin-left: auto;
+          gap: 0;
+        }
+        .online .actions button,
+        .online .resetExample,
+        .online .outline {
+          padding: 7px;
+          font-size: 12px;
+        }
+        .online .outline svg {
+          display: none;
+        }
+        .online .center {
+          grid-row: 2;
+        }
+        .online .center nav {
+          padding: 6px;
+        }
+        .online footer {
+          height: 48px;
+          padding-inline: 9px;
+        }
+        .online footer time {
+          font-size: 10px;
+        }
+        .online .right {
+          grid-row: 4;
+        }
+        .online .timeline {
+          grid-row: 3;
+        }
+        .online .trackTools {
+          gap: 4px;
+          padding: 0 6px;
+        }
+        .online .trackTools b,
+        .online .trackZoom input {
+          display: none;
+        }
+        .online .trackZoom {
+          gap: 2px;
+        }
+        .online .right .field input {
+          font-size: 16px;
+        }
+        .online .results {
+          grid-template-columns: 210px minmax(0, 1fr);
+        }
+        .online .resultLibrary nav button {
+          padding-inline: 4px;
+        }
+      }
+      @media (max-width: 390px) {
+        .online .modeSwitch button {
+          padding-inline: 6px;
+          font-size: 12px;
+        }
+        .online .reviewing .logo {
+          display: none;
+        }
+        .online main:not(.reviewing) .status {
+          display: none;
+        }
+        .online .picker {
+          max-width: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1925,8 +2072,9 @@
       EDITOR_MODEL
     </script>
     <script>
-      window.remotion_staticBase =
-        '/media/' + JSON.parse(document.getElementById('data').textContent).id;
+      if (!document.body.classList.contains('online'))
+        window.remotion_staticBase =
+          '/media/' + JSON.parse(document.getElementById('data').textContent).id;
       window.addEventListener(
         'error',
         function (event) {

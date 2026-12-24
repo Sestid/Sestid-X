@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { LibraryProject as Project } from './dashboard.ts';
 import type { ProjectItem } from './editor-controls.tsx';
+import { online } from './editor-online.ts';
 
 type Revision = Project['versions'][number];
 type Media = Project['extras'];
@@ -10,7 +11,7 @@ export async function loadCatalog(): Promise<Catalog> {
   if (!res.ok) throw Error('无法刷新项目库，请检查本机服务。');
   return res.json();
 }
-const asset = (url: string) => '/asset/' + url;
+const asset = (url: string) => (online ? url : '/asset/' + url);
 const currentVersion = (p: Project) => p.versions.find((v) => v.key === p.active) ?? p.versions[0];
 const voice = (name?: string) => name?.replace(/^qwen:/, '').replace(/^clone:/, '克隆 · ');
 const duration = (s?: number) =>
@@ -197,7 +198,7 @@ export const ProjectInfo = memo(function ProjectInfo({
           </>
         ) : (
           <>
-            {p.studio && (
+            {p.studio && !online && (
               <Copy label="复制 Studio 启动命令" text={'npm run studio -- --job ' + p.id} />
             )}
             <Files label={'所选版本 · ' + r?.key} items={r?.files || []} />
@@ -419,24 +420,26 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
       <aside className="resultLibrary">
         <h2>
           项目库 <small>{shown.length}</small>
-          <button
-            aria-label="刷新项目库"
-            title="刷新项目库"
-            disabled={loading}
-            onClick={async () => {
-              setLoading(true);
-              setError('');
-              try {
-                await refresh();
-              } catch {
-                setError('刷新失败，请检查本机服务。');
-              } finally {
-                setLoading(false);
-              }
-            }}
-          >
-            <Mark name="refresh" />
-          </button>
+          {!online && (
+            <button
+              aria-label="刷新项目库"
+              title="刷新项目库"
+              disabled={loading}
+              onClick={async () => {
+                setLoading(true);
+                setError('');
+                try {
+                  await refresh();
+                } catch {
+                  setError('刷新失败，请检查本机服务。');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            >
+              <Mark name="refresh" />
+            </button>
+          )}
         </h2>
         <label>
           <Mark name="search" />
@@ -451,11 +454,13 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
           <kbd>/</kbd>
         </label>
         <nav>
-          {['全部', '视频', '试听', '其他'].map((f) => (
-            <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f}
-            </button>
-          ))}
+          {(online ? ['全部', '入门样片', '定制案例'] : ['全部', '视频', '试听', '其他']).map(
+            (f) => (
+              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f}
+              </button>
+            ),
+          )}
         </nav>
         <div className="resultRows">
           {shown.map((item) => {
@@ -509,13 +514,17 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
                 <span>
                   {r && r.key !== p.active ? '历史版本' : r && !video ? '预览' : p.status}
                 </span>
-                <time title="项目更新时间">{date(p.updated)}</time>
+                {!!p.updated && <time title="项目更新时间">{date(p.updated)}</time>}
                 {voice(r?.voice)}
-                {!!p.versions.length && <span>{p.versions.length} 个版本</span>}
+                {online ? (
+                  <span>在线体验</span>
+                ) : (
+                  !!p.versions.length && <span>{p.versions.length} 个版本</span>
+                )}
               </div>
             </div>
             <div className="resultActions">
-              {r && (
+              {r && !online && (
                 <select
                   aria-label="历史版本"
                   value={r.key}
@@ -534,19 +543,25 @@ export function Results({ catalog, current, refresh, onEdit }: LibraryProps) {
                 </select>
               )}
               {p.studio && (!r || r.key === p.active) && (
-                <button className="outline" onClick={() => onEdit(p.id)}>
+                <button className={online ? 'primary' : 'outline'} onClick={() => onEdit(p.id)}>
                   <Mark name="edit" />
-                  {current === p.id ? '返回剪辑' : '编辑此项目'}
+                  {online ? '体验剪辑' : current === p.id ? '返回剪辑' : '编辑此项目'}
                 </button>
               )}
-              <button className="outline" onClick={openFolder}>
-                <Mark name="folder" />
-                项目目录
-              </button>
+              {!online && (
+                <button className="outline" onClick={openFolder}>
+                  <Mark name="folder" />
+                  项目目录
+                </button>
+              )}
               {video && (
-                <a className="resultBtn primary" download href={asset(video.url)}>
+                <a
+                  className={online ? 'resultBtn outline' : 'resultBtn primary'}
+                  download
+                  href={asset(video.url)}
+                >
                   <Mark name="download" />
-                  下载成片
+                  {online ? '下载原片' : '下载成片'}
                 </a>
               )}
             </div>

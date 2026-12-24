@@ -1,5 +1,6 @@
 import { Timeline } from './editor-timeline.tsx';
-import { Results, ProjectInfo, Mark, loadCatalog, type Catalog } from './editor-results.tsx';
+import { Results, ProjectInfo, Mark, loadCatalog } from './editor-results.tsx';
+import { editorData, online, repository, restoreDraft, saveDraft } from './editor-online.ts';
 import {
   ProjectPicker,
   ExportPanel,
@@ -11,15 +12,17 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
 import { Movie, Cover } from './editor-film.ts';
 import type { Registry, Props } from './compose.ts';
-import type { Model, Task } from './editor-state.ts';
+import type { Task } from './editor-state.ts';
 
-const model: Model & Catalog = JSON.parse(document.getElementById('data')!.textContent!);
+const model = editorData();
+const initial = online ? restoreDraft(model) : model.props;
 const { id, shots, frames, items, ids } = model;
 const current = items.find((p) => p.id === id)!;
 const pad = (n: number) => String(n).padStart(2, '0');
 const time = (frame: number) =>
   pad(Math.floor(frame / 1800)) + ':' + pad(Math.floor(frame / 30) % 60);
 async function api(route: string, data?: unknown, job = id) {
+  if (online) throw Error('此操作需要本地版。');
   const response = await fetch(
     '/' + route + '/' + encodeURIComponent(job),
     data
@@ -69,13 +72,16 @@ function Editor() {
   const [projects, setProjects] = useState(items);
   const [catalog, setCatalog] = useState(model.catalog);
   const [reviewing, setReviewing] = useState(
-    new URLSearchParams(location.search).get('view') === 'results',
+    new URLSearchParams(location.search).get('view') === 'results' ||
+      (online && !new URLSearchParams(location.search).has('job')),
   );
+  const [started, startEditor] = useState(!online || !reviewing);
   const [info, showInfo] = useState(false);
   const project = catalog.find((p) => p.id === id);
   const revision = project?.versions.find((v) => v.key === project.active);
   const refreshId = useRef(0);
   async function refresh() {
+    if (online) return;
     const seq = ++refreshId.current;
     const data = await loadCatalog();
     if (seq !== refreshId.current) return;
@@ -89,6 +95,7 @@ function Editor() {
       .querySelectorAll<HTMLMediaElement>('.right audio,.results audio,.results video')
       .forEach((m) => m.pause());
     setReviewing(results);
+    if (!results) startEditor(true);
     const url = new URL(location.href);
     if (results) url.searchParams.set('view', 'results');
     else {
@@ -99,12 +106,12 @@ function Editor() {
     window.history.replaceState(null, '', url);
     if (results) void refresh().catch((e) => setErr(e.message));
   }
-  const [registry, setRegistry] = useState(model.props),
+  const [registry, setRegistry] = useState(initial),
     [target, setTarget] = useState(ids[0]);
   const [frame, setFrame] = useState(0),
     [playing, setPlaying] = useState(false),
     [tab, setTab] = useState('分镜');
-  const [saved, setSaved] = useState(model.props),
+  const [saved, setSaved] = useState(initial),
     [saving, setSaving] = useState(false);
   const [task, setTask] = useState<Task>(emptyTask),
     [notice, setNotice] = useState(''),
@@ -220,7 +227,7 @@ function Editor() {
       p.removeEventListener('pause', pause);
       p.removeEventListener('ended', pause);
     };
-  }, [target]);
+  }, [target, started]);
   useEffect(() => {
     document.querySelector('.list button.active')?.scrollIntoView({ block: 'nearest' });
   }, [index, target]);
@@ -232,6 +239,13 @@ function Editor() {
     setErr('');
     player.current?.pause();
     try {
+      if (online) {
+        saveDraft(model, registry);
+        setSaved(registry);
+        last.current = 0;
+        setNotice('已保存到浏览器');
+        return;
+      }
       if (dirty) {
         const changes: Registry = {};
         for (const key of ids)
@@ -258,6 +272,7 @@ function Editor() {
     }
   }
   useEffect(() => {
+    if (online) return;
     let alive = true,
       timer = 0;
     async function poll() {
@@ -400,7 +415,16 @@ function Editor() {
           SESTID <em>X</em>
         </div>
         <div className="modeSwitch group">
-          <button aria-pressed={!reviewing} onClick={() => view(false)}>
+          <button
+            aria-pressed={!reviewing}
+            onClick={() => {
+              const choice =
+                online && !started && new URLSearchParams(location.hash.slice(1)).get('id');
+              if (choice && choice !== id && items.some((item) => item.id === choice))
+                location.href = '?job=' + encodeURIComponent(choice);
+              else view(false);
+            }}
+          >
             <Mark name="timeline" />
             剪辑
           </button>
@@ -426,8 +450,13 @@ function Editor() {
           />
         )}
         <div className="status">
-          {reviewing && <span title={current.title}>剪辑中 · {current.title}　</span>}
-          {saving ? '正在保存' : dirty ? '● 未保存' : notice || '已保存'} {rev && ' · ' + rev}
+          {reviewing && !online && <span title={current.title}>剪辑中 · {current.title}　</span>}
+          {saving
+            ? '正在保存'
+            : dirty
+              ? '● 未保存'
+              : notice || (online ? '在线体验' : '已保存')}{' '}
+          {rev && ' · ' + rev}
         </div>
         {!reviewing && (
           <>
@@ -451,22 +480,58 @@ function Editor() {
             </div>
             <button className="outline" disabled={busy || !dirty} onClick={() => commit()}>
               <Icon name="save" />
-              保存
+              {online ? '保存草稿' : '保存'}
             </button>
           </>
         )}
-        <div className="exportSlot" hidden={reviewing && !task.busy}>
-          <ExportPanel
-            current={current}
-            task={task}
-            hasRevision={!!rev}
-            target={target}
-            saving={saving}
-            pause={() => player.current?.pause()}
-            onExport={commit}
-            dismiss={() => setTask(emptyTask)}
-          />
-        </div>
+        {online ? (
+          <>
+            {!reviewing && (
+              <button
+                className="resetExample"
+                title="恢复当前案例的初始设置"
+                onClick={() => {
+                  if (!window.confirm('恢复此案例的全部画幅？浏览器里保存的这份草稿也会重置。'))
+                    return;
+                  try {
+                    saveDraft(model, model.props);
+                  } catch {
+                    setErr('无法重置浏览器草稿。');
+                    return;
+                  }
+                  setRegistry(model.props);
+                  setSaved(model.props);
+                  setUndo([]);
+                  setRedo([]);
+                  setNotice('已恢复原样');
+                }}
+              >
+                重置
+              </button>
+            )}
+            <a
+              className="resultBtn primary repoLink"
+              href={repository}
+              target="_blank"
+              rel="noopener"
+            >
+              GitHub ↗
+            </a>
+          </>
+        ) : (
+          <div className="exportSlot" hidden={reviewing && !task.busy}>
+            <ExportPanel
+              current={current}
+              task={task}
+              hasRevision={!!rev}
+              target={target}
+              saving={saving}
+              pause={() => player.current?.pause()}
+              onExport={commit}
+              dismiss={() => setTask(emptyTask)}
+            />
+          </div>
+        )}
       </header>
       {reviewing && (
         <Results
@@ -476,8 +541,8 @@ function Editor() {
           onEdit={(job) => {
             if (job === id) view(false);
             else if (dirty || busy)
-              window.open('/?job=' + encodeURIComponent(job), '_blank', 'noopener');
-            else location.href = '/?job=' + encodeURIComponent(job);
+              window.open('?job=' + encodeURIComponent(job), '_blank', 'noopener');
+            else location.href = '?job=' + encodeURIComponent(job);
           }}
         />
       )}
@@ -549,25 +614,27 @@ function Editor() {
               className="canvas"
               style={{ width: `min(100cqw, ${(100 * w) / h}cqh)`, aspectRatio: w + '/' + h }}
             >
-              <Player
-                key={target}
-                ref={player}
-                component={isCover ? Cover : Movie}
-                inputProps={input}
-                compositionWidth={w}
-                compositionHeight={h}
-                durationInFrames={isCover ? 1 : frames}
-                fps={30}
-                initialFrame={isCover ? 0 : position.current}
-                controls={false}
-                clickToPlay={!isCover}
-                spaceKeyToPlayOrPause={false}
-                moveToBeginningWhenEnded={false}
-                style={{ width: '100%', height: '100%' }}
-                errorFallback={({ error }) => (
-                  <div className="problem">预览失败 · {error.message}</div>
-                )}
-              />
+              {started && (
+                <Player
+                  key={target}
+                  ref={player}
+                  component={isCover ? Cover : Movie}
+                  inputProps={input}
+                  compositionWidth={w}
+                  compositionHeight={h}
+                  durationInFrames={isCover ? 1 : frames}
+                  fps={30}
+                  initialFrame={isCover ? 0 : position.current}
+                  controls={false}
+                  clickToPlay={!isCover}
+                  spaceKeyToPlayOrPause={false}
+                  moveToBeginningWhenEnded={false}
+                  style={{ width: '100%', height: '100%' }}
+                  errorFallback={({ error }) => (
+                    <div className="problem">预览失败 · {error.message}</div>
+                  )}
+                />
+              )}
             </div>
           </div>
           <footer>
@@ -652,7 +719,12 @@ function Editor() {
                         </time>
                       </h3>
                       <p className="script">{shot.text}</p>
-                      {text('heading_' + voice, '镜头标题')}
+                      {text('heading_' + voice, online ? '章节标题' : '镜头标题')}
+                      {online && (
+                        <p>
+                          修改上方的章节标题，或在「画面」调整颜色。草稿仅保存在本浏览器，导出视频请使用本地版。
+                        </p>
+                      )}
                       {text('note_' + voice, '辅助文字')}
                       {text('emphasis_' + voice, '字幕重点词 · 用 | 分隔')}
                       {!('heading_' + voice in props) && (
@@ -682,15 +754,17 @@ function Editor() {
                     {color('accent', '主题色')}
                     {!isCover && (
                       <>
-                        {toggle('showCaptions', '显示字幕')}
+                        {toggle('showCaptions', online ? '显示章节标题' : '显示字幕')}
                         {color('highlightColor', '字幕重点色')}
                       </>
                     )}
-                    <h3>图解位置</h3>
+                    <h3>{online ? '标题位置' : '图解位置'}</h3>
                     {slider('zoom', '缩放', 0.6, 1.35)}
                     {slider('offsetX', '水平偏移', -220, 220, 1)}
                     {slider('offsetY', '垂直偏移', -220, 220, 1)}
-                    <p>调整仅影响当前画幅的图解层。</p>
+                    <p>
+                      {online ? '调整仅影响当前画幅的章节标题。' : '调整仅影响当前画幅的图解层。'}
+                    </p>
                   </>
                 )}
                 {tab === '声音' &&
@@ -722,7 +796,10 @@ function Editor() {
                       {slider('outroVolume', '片尾原声')}
                     </>
                   ) : (
-                    <p>此工程没有独立配乐和音效轨道。</p>
+                    <>
+                      {online && slider('voiceVolume', '原片音量')}
+                      <p>此工程没有独立配乐和音效轨道。</p>
+                    </>
                   ))}
               </fieldset>
             </>
@@ -739,17 +816,19 @@ function Editor() {
             </div>
           </section>
         ) : (
-          <Timeline
-            model={model}
-            props={props}
-            target={target}
-            frame={frame}
-            playing={playing}
-            busy={busy}
-            seek={seek}
-            setTab={setTab}
-            change={change}
-          />
+          started && (
+            <Timeline
+              model={model}
+              props={props}
+              target={target}
+              frame={frame}
+              playing={playing}
+              busy={busy}
+              seek={seek}
+              setTab={setTab}
+              change={change}
+            />
+          )
         )}
       </div>
       {err && (

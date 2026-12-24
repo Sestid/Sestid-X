@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Task } from './editor-state.ts';
+import { online } from './editor-online.ts';
 
 export type ProjectItem = {
   id: string;
@@ -162,7 +163,7 @@ export function ProjectPicker({
   }
   function select(item: ProjectItem) {
     close();
-    if (item.id !== current.id) location.href = '/?job=' + encodeURIComponent(item.id);
+    if (item.id !== current.id) location.href = '?job=' + encodeURIComponent(item.id);
   }
   useEffect(() => {
     if (!open || deleting) return;
@@ -282,20 +283,22 @@ export function ProjectPicker({
                   </span>
                   {item.id === current.id && <Glyph name="tick" />}
                 </button>
-                <button
-                  className="trashButton"
-                  type="button"
-                  aria-label={'删除项目 · ' + item.title + ' · ' + item.id}
-                  title="删除项目及本地文件夹"
-                  tabIndex={cursor === i ? 0 : -1}
-                  disabled={disabled}
-                  onClick={() => {
-                    pause();
-                    setDeleting(item);
-                  }}
-                >
-                  <Glyph name="trash" />
-                </button>
+                {!online && (
+                  <button
+                    className="trashButton"
+                    type="button"
+                    aria-label={'删除项目 · ' + item.title + ' · ' + item.id}
+                    title="删除项目及本地文件夹"
+                    tabIndex={cursor === i ? 0 : -1}
+                    disabled={disabled}
+                    onClick={() => {
+                      pause();
+                      setDeleting(item);
+                    }}
+                  >
+                    <Glyph name="trash" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
