@@ -27,7 +27,7 @@ import {
   type Source,
 } from './contracts.ts';
 import { buildVoice, voicePolicy } from './audio.ts';
-import { qwenVoice, direction, cloneVersion } from './qwen.ts';
+import { qwenVoice, direction, cloneVersion, planSpeech } from './qwen.ts';
 import { cloneName } from './voices.ts';
 import { checkDubbing } from './azure.ts';
 import { publicURL } from './ingest.ts';
@@ -437,6 +437,16 @@ export async function resume(
           'qwen-1',
           req.qwenSeed ?? 42,
           custom ? cloneVersion(custom) : req.qwenInstruction || direction,
+          ...(req.emotionVoices
+            ? [
+                planSpeech('', '', p.lines, {
+                  voice: req.voice,
+                  seed: req.qwenSeed,
+                  emotionVoices: req.emotionVoices,
+                  summaryId: p.summaryId,
+                }).groups.map((g) => g.key),
+              ]
+            : []),
         ]
       : []),
     req.rate,
@@ -503,6 +513,8 @@ export async function resume(
       voice: req.voice,
       seed: req.qwenSeed,
       instruct: req.qwenInstruction,
+      emotionVoices: req.emotionVoices,
+      summaryId: p.summaryId,
       rate: req.rate,
       fixedSec: speechSec,
       recordings: recorded ? join(d, '00-input/recordings') : undefined,

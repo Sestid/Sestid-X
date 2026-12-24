@@ -1,3 +1,5 @@
+import { signoffId } from '../src/signoff.ts';
+import { voiceRuns } from '../src/emotions.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { planSpeech, semanticGroups, alignLines, speakers } from '../src/qwen.ts';
@@ -80,4 +82,58 @@ test('数字读法按中文发音对齐，显示仍保留数字', () => {
   );
   assert.equal(a.captions[0].text, '33 分 15 秒');
   assert.equal(a.captions[0].endMs, 1905);
+});
+
+test('多情绪只允许克隆任务显式启用，保持单音色和旧版缓存', () => {
+  const data = { id: 'voice-test', text: '示例', voice: 'clone:host' };
+  const parse = (emotionVoices: unknown, voice = data.voice) =>
+    request.parse({ ...data, voice, emotionVoices });
+  assert.equal(request.parse(data).emotionVoices, undefined);
+  assert.deepEqual(parse({ curious: 'test-q' }).emotionVoices, { curious: 'test-q' });
+  for (const bad of [
+    {},
+    { wrong: 'id' },
+    { curious: '../id' },
+    { epic: 'all' },
+    { epic: 'clone:id' },
+  ])
+    assert.throws(() => parse(bad));
+  assert.throws(() => parse({ curious: 'id' }, 'Dylan'));
+  const old = planSpeech('', '', lines, { voice: 'qwen:Uncle_Fu' });
+  const marked = planSpeech(
+    '',
+    '',
+    lines.map((l) => ({ ...l, emotion: 'tense' })),
+    { voice: 'qwen:Uncle_Fu' },
+  );
+  assert.deepEqual(marked.groups, old.groups);
+});
+
+test('跨两条字幕的疑问句采用同一情绪，未映射时回主音色，结尾单独处理', () => {
+  const story: Line[] = [
+    '你有没有想过，',
+    '为什么会这样？',
+    '接着看。',
+    '等等。',
+    '结论。',
+    '我们下期见。',
+  ].map((text, i) => ({ id: i === 5 ? signoffId : String(i), text, claimIds: [], visual: '' }));
+  story[3].emotion = 'tense';
+  const ids = () =>
+    voiceRuns(
+      story,
+      'host',
+      { curious: 'question', tense: 'risk', thoughtful: 'summary', warm: 'outro' },
+      '4',
+    ).map((run) => [run.id, run.lines.map((l) => l.id)]);
+  assert.deepEqual(ids(), [
+    ['question', ['0', '1']],
+    ['host', ['2']],
+    ['risk', ['3']],
+    ['summary', ['4']],
+    ['outro', [signoffId]],
+  ]);
+  assert.equal(voiceRuns(story, 'host', { warm: 'host' }).length, 1);
+  story[1].emotion = 'warm';
+  assert.throws(ids, /完整句首/);
 });

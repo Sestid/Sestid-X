@@ -10,12 +10,18 @@ import { cloneName, listVoices } from './voices.ts';
 
 export async function audition(
   id: string,
-  opts: { voice?: string; seed?: number; instruct?: string; as?: string },
+  opts: { emotions?: boolean; voice?: string; seed?: number; instruct?: string; as?: string },
 ) {
   const dir = base(id),
     work = join(dir, 'work');
   const req = request.parse(json(join(work, 'request.json')));
   if (req.id !== id) throw Error('任务 ID 不符');
+  if (opts.emotions) {
+    if (!req.emotionVoices || opts.voice || opts.instruct)
+      throw Error('情绪试听需在请求中设定 emotionVoices，不能另选音色或语气');
+    opts = { ...opts, voice: req.voice };
+  }
+  const emotionVoices = opts.emotions ? req.emotionVoices : undefined;
   const source = json(join(work, 'source.json'));
   const project = join(work, 'project');
   // Compare the natural readings. A single production take still fits the video.
@@ -51,11 +57,20 @@ export async function audition(
     const instruct = custom
       ? undefined
       : (opts.instruct ?? req.qwenInstruction ?? preset[name]?.instruct ?? direction);
-    const key = hash(JSON.stringify([p.lines, speechSec, seed, instruct])).slice(0, 16);
+    const key = hash(
+      JSON.stringify([
+        p.lines,
+        speechSec,
+        seed,
+        instruct,
+        ...(emotionVoices ? [emotionVoices, p.summaryId] : []),
+      ]),
+    ).slice(0, 16);
     const revised = request.parse({
       ...req,
       id: opts.as ?? id,
       voice,
+      emotionVoices,
       qwenSeed: seed,
       qwenInstruction: instruct,
     });
@@ -65,6 +80,8 @@ export async function audition(
       seed,
       instruct,
       fixedSec: speechSec,
+      emotionVoices,
+      summaryId: p.summaryId,
     });
     write(join(output, 'timeline.json'), timeline);
     write(join(output, 'request.json'), revised);

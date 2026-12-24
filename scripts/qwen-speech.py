@@ -53,8 +53,8 @@ def run(config):
     dest = Path(config["dir"])
     dest.mkdir(parents=True, exist_ok=True)
     tts = aligner = None
-    ref = config.get("reference")
-    if ref:
+
+    def checked_reference(ref):
         name = ref["id"]
         if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,39}", name):
             raise ValueError("Invalid reference ID")
@@ -63,8 +63,15 @@ def run(config):
         transcript = json.loads((folder / "profile.json").read_text())["text"]
         if sha(path) != ref["sha256"] or hashlib.sha256(transcript.encode()).hexdigest() != ref["textHash"]:
             raise ValueError("参考音色已变化，请重新生成")
+        return path, transcript
+
     groups = []
     for index, prompt in enumerate(config["groups"]):
+        ref = prompt.get("reference", config.get("reference"))
+        if bool(ref) != bool(config.get("reference")):
+            raise ValueError("不允许混合预设与克隆模型")
+        if ref:
+            path, transcript = checked_reference(ref)
         start = time.monotonic()
         key = prompt["key"]
         if len(key) != 64 or not key.isalnum():
@@ -112,7 +119,7 @@ def run(config):
             record = dict(digest=sha(wav), words=stamps, durationMs=round(len(data)/24))
             save(meta,record)
         groups.append(dict(**prompt, **record, reuse=reuse))
-        print(config["speaker"],index+1,record["durationMs"],"ms",
+        print(ref["id"] if ref else config["speaker"],index+1,record["durationMs"],"ms",
               "cache" if reuse else f"{time.monotonic()-start:.1f}s",flush=True)
     save(dest / "groups.json", groups)
 

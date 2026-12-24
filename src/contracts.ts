@@ -1,3 +1,4 @@
+import { emotion, emotionVoices } from './emotions.ts';
 import { profile } from './profile.ts';
 import { z } from 'zod';
 import { publicURL } from './ingest.ts';
@@ -41,6 +42,7 @@ export const request = z
         (v) => !/^qwen/i.test(v) || speakers.some((s) => v === 'qwen:' + s),
         '不支持此 Qwen 预设',
       ),
+    emotionVoices: emotionVoices.optional(),
     qwenSeed: z.number().int().min(0).max(4294967295).optional(),
     qwenInstruction: str.max(300).optional(),
     rate: z.number().int().min(80).max(280).default(145),
@@ -50,6 +52,7 @@ export const request = z
       .default(Object.keys(profiles) as (keyof typeof profiles)[]),
   })
   .strict()
+  .refine((x) => !x.emotionVoices || x.voice.startsWith('clone:'), '分段情绪需要指定本人克隆主音色')
   .refine((x) => x.url || x.text, '需提供 url 或 text');
 export type Request = z.infer<typeof request>;
 const claimIds = z.array(key).min(1);
@@ -98,6 +101,7 @@ export const editorial = z
         z.object({
           id: key,
           text: str.max(32),
+          emotion: emotion.optional(),
           speak: str.max(110).optional(),
           visual: str,
           soundCue: key.optional(),
@@ -186,6 +190,7 @@ export function productionPlan(req: Pick<Request, 'mode'>, input: unknown): Plan
   // Hold the final diagram. The references cover the on-screen takeaway, not the sign-off.
   plan.lines.push({
     ...summary,
+    emotion: undefined,
     media: undefined,
     soundCue: 'none',
     id: signoffId,

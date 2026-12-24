@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { editorial, productionPlan, request, validate } from '../src/contracts.ts';
 import { extract } from '../src/ingest.ts';
+import { profile, parseProfile } from '../src/profile.ts';
 import { openingEndMs, signoffId, signoffSpeech, signoffText } from '../src/signoff.ts';
 import { alignLines, semanticGroups } from '../src/qwen.ts';
 import { designSound } from '../src/sound.ts';
@@ -25,8 +26,17 @@ test('新改写稿追加一次品牌口播，保留总结画面并禁用落点�
   validate(req, source, p);
   const last = p.lines.at(-1)!;
   assert.equal(last.id, signoffId);
-  assert.equal(last.text, '我是Sestid，与你一起探索未知，发现未来，我们下期见。');
-  assert.equal(last.speak, '我是赛斯蒂，与你一起探索未知，发现未来，我们下期见。');
+  assert.equal(last.text, '我是' + profile.host + '，' + profile.motto + profile.goodbye);
+  assert.equal(last.speak, '我是' + profile.pronunciation + '，' + profile.motto + profile.goodbye);
+  const defaults = parseProfile({});
+  assert.equal(
+    '我是' + defaults.host + '，' + defaults.motto + defaults.goodbye,
+    '我是Sestid，与你一起探索未知，发现未来，我们下期见。',
+  );
+  assert.equal(
+    '我是' + defaults.pronunciation + '，' + defaults.motto + defaults.goodbye,
+    '我是赛斯蒂，与你一起探索未知，发现未来，我们下期见。',
+  );
   const archived = structuredClone(p);
   archived.lines.at(-1)!.speak = last.speak.replace('赛斯蒂', '赛思迪');
   assert.deepEqual(productionPlan(req, archived), p);
@@ -57,18 +67,22 @@ test('旧稿和逐字稿不追加，传统寒暄、重复开场类型、缺总�
 });
 test('一段品牌口播按中文发音对齐三条字幕，开场按完整字幕计时', () => {
   const last = productionPlan(req, story()).lines.at(-1)!;
-  const words = [...signoffSpeech.replace(/[，。]/g, '')].map((text, i) => ({
+  const spoken = (s: string) => [...s.replace(/[^\p{L}\p{N}]/gu, '')];
+  const words = spoken(signoffSpeech).map((text, i) => ({
     text,
     startMs: 100 + i * 180,
     endMs: 240 + i * 180,
   }));
-  const result = alignLines([last], words, 180);
+  const result = alignLines([last], words, Math.ceil(words.length * 6 + 12));
   assert.deepEqual(
     result.captions.map((c) => c.text),
-    ['我是Sestid，', '与你一起探索未知，发现未来，', '我们下期见。'],
+    ['我是' + profile.host + '，', profile.motto, profile.goodbye],
   );
   assert.equal(result.timeline.length, 1);
-  assert.equal(result.captions[1].startMs, words[5].startMs - 35);
+  assert.equal(
+    result.captions[1].startMs,
+    words[spoken('我是' + profile.pronunciation).length].startMs - 35,
+  );
   const caps = [
     { text: '同一路线，', endMs: 1050 },
     { text: '少走了多少？', endMs: 3150 },

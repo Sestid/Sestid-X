@@ -1,3 +1,4 @@
+import type { Emotion, EmotionVoices } from './emotions.ts';
 import { subtitles } from './subtitles.ts';
 import fs from 'node:fs';
 import { buildQwen, qwenVoice } from './qwen.ts';
@@ -7,6 +8,7 @@ export type Line = {
   id: string;
   text: string;
   speak?: string;
+  emotion?: Emotion;
   visual: string;
   highlights?: string[];
   kind?: string;
@@ -45,6 +47,8 @@ export function buildVoice(
     recordings?: string;
     seed?: number;
     instruct?: string;
+    emotionVoices?: EmotionVoices;
+    summaryId?: string;
   } = {},
 ) {
   const { voice = 'Tingting', rate = 205 } = opts;

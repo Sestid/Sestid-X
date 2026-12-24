@@ -47,3 +47,6 @@ templates/remotion/public/
 *.p12
 *.pfx
 .npmrc
+
+# Local agent link to the canonical Skill
+/.claude/skills/sestidx

@@ -107,7 +107,9 @@
 
 ## 快速开始
 
-**适用环境**　Apple Silicon Mac · 可用的 Codex · 首次安装需联网，建议预留 15 GB 空间。
+**适用环境**　Apple Silicon Mac · 可运行本地命令的 Agent · 首次安装需联网，建议预留 15 GB 空间。
+
+[独立 Skill 与多 Agent 安装说明](docs/agent-skill.md) · 支持轻量、标准、完整三种安装模式。已有工作区可直接复用。
 
 1. **解压项目。** [下载 ZIP](https://github.com/Sestid/Sestid-X/archive/refs/heads/main.zip)，完整解压到长期使用的可写目录，保留隐藏的 `.agents` 文件夹。
 2. **安装。** 双击 `Install.command`。也可以用 Codex 打开项目根目录，输入「帮我安装并初始化 Sestid X」。安装结束后，在这个目录新建对话，[创作技能](.agents/skills/sestidx/SKILL.md) 会随项目加载。
@@ -264,7 +266,7 @@ node src/cli.ts resume --job frames --plan examples/frames-plan.json
 
 ## 微信文章与网页素材
 
-发原链接即可。程序检查同一任务保存的网页和本次请求后下载的 HTML，未匹配时直读原文。若直读失败，还会查找本机已核验的同页存档。首次访问受限且没有副本时，Codex 在浏览器权限允许的情况下使用本机 Chrome。登录、验证或付费访问由有权访问的用户处理。
+发原链接即可。程序检查同一任务保存的网页和本次请求后下载的 HTML，未匹配时直读原文。若直读失败，还会查找本机已核验的同页存档。首次访问受限且没有副本时，Agent 在权限允许的情况下使用宿主指定的浏览器。登录、验证或付费访问由有权访问的用户处理。
 
 若浏览器不允许自动操作，看到完整正文后按 **⌘S**，选「网页，只有 HTML」，以任意文件名存入 Mac 的「下载」目录。无需复制正文。等待期间会自动匹配，超时后告诉 Codex「已保存」即可续做。也可以直接将同页文件放到 `projects/<任务名>/wechat-article.html`。
 
@@ -317,7 +319,7 @@ node src/cli.ts media --job orbit-01 --assets M90 --file screenshot.png --crop 4
 
 ## 隐私与许可
 
-完整工作流需要 Codex 会话。网页请求、会话处理以及依赖下载会使用网络。本地 Qwen 推理和 Remotion 渲染使用你的 Mac。可选 Azure Speech 需另设 `SPEECH_REGION`、`SPEECH_KEY`，先用 `node src/cli.ts dub --job 任务名` 预估，仅在明确同意发送台词及费用后启用云端合成。不要把密钥、参考录音、私有文章或生成目录提交到 Git。
+完整工作流需要能读写文件和执行本地命令的 Agent 会话。网页请求、会话处理以及依赖下载会使用网络。本地 Qwen 推理和 Remotion 渲染使用你的 Mac。可选 Azure Speech 需另设 `SPEECH_REGION`、`SPEECH_KEY`，先用 `node src/cli.ts dub --job 任务名` 预估，仅在明确同意发送台词及费用后启用云端合成。不要把密钥、参考录音、私有文章或生成目录提交到 Git。
 
 原创源码和程序生成的入门样片素材按 [MIT](LICENSE) 提供。个人定制案例仅供观看，使用其中的声音、品牌标识、配图或视频片段前，请另行取得相应授权。
 

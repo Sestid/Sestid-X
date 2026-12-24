@@ -1,3 +1,4 @@
+import { voiceRuns, type EmotionVoices } from './emotions.ts';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { digest, exists, ff, hash, join, json, mkdir, root, write } from './io.ts';
@@ -78,7 +79,14 @@ type Result = {
   digest: string;
   reuse: boolean;
 };
-type Options = { voice: string; seed?: number; instruct?: string; fixedSec?: number };
+type Options = {
+  emotionVoices?: EmotionVoices;
+  summaryId?: string;
+  voice: string;
+  seed?: number;
+  instruct?: string;
+  fixedSec?: number;
+};
 export function planSpeech(dir: string, cache: string, lines: Line[], opts: Options) {
   const id = cloneName(opts.voice);
   const ref = id ? cloneVersion(id) : undefined;
@@ -88,12 +96,27 @@ export function planSpeech(dir: string, cache: string, lines: Line[], opts: Opti
   const seed = opts.seed ?? 42,
     instruct = id ? undefined : opts.instruct || direction;
   const versions = assets(!!id).map((m) => [m.id, m.sha]);
-  const groups = semanticGroups(lines).map((group) => {
-    const text = group.map(spoken).join('');
-    const key = hash(
-      JSON.stringify([1, versions, speaker, instruct, seed, text, ...(ref ? [ref] : [])]),
-    );
-    return { text, key, ids: group.map((l) => l.id) };
+  const runs =
+    id && opts.emotionVoices
+      ? voiceRuns(lines, id, opts.emotionVoices, opts.summaryId)
+      : [{ id, lines }];
+  const groups = runs.flatMap((run) => {
+    const reference = run.id && run.id !== id ? cloneVersion(run.id) : ref;
+    return semanticGroups(run.lines).map((group) => {
+      const text = group.map(spoken).join('');
+      const key = hash(
+        JSON.stringify([
+          1,
+          versions,
+          run.id ?? speaker,
+          instruct,
+          seed,
+          text,
+          ...(reference ? [reference] : []),
+        ]),
+      );
+      return { text, key, ids: group.map((l) => l.id), reference };
+    });
   });
   return { dir, cache, versions, speaker, seed, instruct, groups, reference: ref };
 }
@@ -225,7 +248,7 @@ export function buildQwen(dir: string, cache: string, lines: Line[], opts: Optio
     samples += bytes.length / 2;
     receipts.push({
       ids: script.groups[i].ids,
-      voice: opts.voice,
+      voice: script.groups[i].reference ? 'clone:' + script.groups[i].reference!.id : opts.voice,
       key: g.key,
       digest: g.digest,
       reuse: g.reuse,
@@ -292,6 +315,9 @@ export function buildQwen(dir: string, cache: string, lines: Line[], opts: Optio
   write(join(dir, 'words.json'), timed);
   write(join(dir, 'narrator.json'), {
     speaker: script.speaker,
+    ...(opts.emotionVoices && {
+      segments: script.groups.map((g) => ({ ids: g.ids, reference: g.reference })),
+    }),
     reference: script.reference,
     seed: script.seed,
     instruct: script.instruct,

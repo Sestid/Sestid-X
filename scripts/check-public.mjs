@@ -71,8 +71,9 @@ const include = [
   /^scripts\/[\w-]+\.(?:sh|mjs|py|json|txt)$/,
   /^templates\/(?:[\w-]+\.html|remotion\/(?:loopback\.cjs|tsconfig\.json|src\/[\w/-]+\.tsx?))$/,
   /^\.agents\/skills\/sestidx\/(?:SKILL|references\/[\w-]+)\.md$/,
+  /^\.agents\/skills\/sestidx\/scripts\/engine\.sh$/,
   /^examples\/[\w-]+\.json$/,
-  /^docs\/(?:07-local-narration|08-sound|maintenance)\.md$/,
+  /^docs\/(?:07-local-narration|08-sound|maintenance|agent-skill)\.md$/,
 ];
 export function publicPath(path) {
   return top.has(path) || demoMedia.has(path) || include.some((pattern) => pattern.test(path));

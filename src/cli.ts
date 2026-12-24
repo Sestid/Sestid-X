@@ -12,7 +12,7 @@ import { audition } from './audition.ts';
 import { collect } from './media.ts';
 import { addSound, libraryPage } from './library.ts';
 import { catalog, soundSummary } from './sound.ts';
-import { qwenReady, speakers } from './qwen.ts';
+import { qwenReady, speakers, planSpeech } from './qwen.ts';
 import {
   addVoice,
   archiveVoice,
@@ -64,6 +64,7 @@ const {
     revision: { type: 'string' },
     port: { type: 'string' },
     target: { type: 'string' },
+    emotions: { type: 'boolean' },
     preview: { type: 'boolean' },
     verbatim: { type: 'boolean' },
   },
@@ -150,6 +151,7 @@ async function run() {
     });
     const custom = cloneName(req.voice);
     if (custom) reference(custom);
+    for (const id of Object.values(req.emotionVoices ?? {})) reference(id);
     if (exists(join(base(req.id), 'work/request.json'))) {
       if (demo && !v.job) {
         log(await locked(req.id, () => resume(req.id, { preview: v.preview })));
@@ -181,7 +183,7 @@ async function run() {
       'sestidx media --job ID [--assets M01,M02 | --assets M90 --file LOCAL [--crop X,Y,W,H]] [--from SECONDS] [--as M91]',
     );
     console.log(
-      'sestidx audition --job ID [--voice ' +
+      'sestidx validate --job ID | audition --job ID [--emotions | --voice ' +
         speakers.join('|') +
         '|clone:ID|clone:all] [--seed N] [--instruct TEXT] [--as NEW_ID]',
     );
@@ -215,6 +217,29 @@ async function run() {
     if (result.some((x) => 'error' in x)) process.exitCode = 1;
     return;
   }
+  if (action === 'validate') {
+    const req = request.parse(json(join(work, 'request.json')));
+    if (req.id !== id) throw Error('请求与任务名不符');
+    const plan = productionPlan(req, json(join(work, 'plan.json')));
+    const warnings = validate(req, json(join(work, 'source.json')), plan);
+    const segments =
+      req.emotionVoices && !exists(join(work, 'recordings'))
+        ? planSpeech('', '', plan.lines, {
+            voice: req.voice,
+            emotionVoices: req.emotionVoices,
+            summaryId: plan.summaryId,
+          }).groups.map((g) => ({ ids: g.ids, voice: 'clone:' + g.reference?.id }))
+        : undefined;
+    return log({
+      id,
+      stage: 'editorial',
+      valid: true,
+      lines: plan.lines.length,
+      warnings,
+      segments,
+      next: 'resume',
+    });
+  }
   if (action === 'audition') {
     log(
       await audition(id, {
@@ -222,6 +247,7 @@ async function run() {
         seed: v.seed === undefined ? undefined : Number(v.seed),
         instruct: v.instruct,
         as: v.as,
+        emotions: v.emotions,
       }),
     );
     return;
