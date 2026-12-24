@@ -6,10 +6,7 @@
 <p align="center">
   <a href="https://sestid.github.io/Sestid-X/"><strong>在线体验</strong></a>　·　
   <a href="https://github.com/Sestid/Sestid-X/releases/download/v2.0.0-rc.1/sestidx-2.0.0-rc.1.zip"><strong>下载独立 Skill · 2.0 RC1</strong></a>　·　
-  <a href="#个人定制案例">个人定制案例</a>　·　
   <a href="#快速开始">快速开始</a>　·　
-  <a href="#用文章生成视频">创作示例</a>　·　
-  <a href="#编辑与导出">编辑与导出</a>　·　
   <a href="#常见问题">常见问题</a>
 </p>
 
