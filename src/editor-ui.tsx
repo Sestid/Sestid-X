@@ -80,8 +80,7 @@ function Editor() {
   const [projects, setProjects] = useState(items);
   const [catalog, setCatalog] = useState(model.catalog);
   const [reviewing, setReviewing] = useState(
-    new URLSearchParams(location.search).get('view') === 'results' ||
-      (online && !new URLSearchParams(location.search).has('job')),
+    new URLSearchParams(location.search).get('view') === 'results',
   );
   const [started, startEditor] = useState(!online || !reviewing);
   const [info, showInfo] = useState(false);
@@ -326,7 +325,7 @@ function Editor() {
           );
           control.signal.throwIfAborted();
           const download = URL.createObjectURL(result.input);
-          let note = '已保存到「成片与发布」，可在当前浏览器查看历史版本。';
+          let note = '已保存，可在「原片与版本」中查看。';
           try {
             await remember(example(id), registry, result.outputs);
             await refresh();
@@ -522,25 +521,24 @@ function Editor() {
           )}
           SESTID <em>X</em>
         </div>
-        <div className="modeSwitch group">
-          <button
-            aria-pressed={!reviewing}
-            onClick={() => {
-              const choice =
-                online && !started && new URLSearchParams(location.hash.slice(1)).get('id');
-              if (choice && choice !== id && items.some((item) => item.id === choice))
-                location.href = '?job=' + encodeURIComponent(choice);
-              else view(false);
-            }}
-          >
-            <Mark name="timeline" />
-            剪辑
-          </button>
-          <button aria-pressed={reviewing} onClick={() => view(true)}>
-            <Mark name="film" />
-            成片与发布
-          </button>
-        </div>
+        {online ? (
+          reviewing && (
+            <button className="resultBtn outline" onClick={() => view(false)}>
+              ← 返回编辑器
+            </button>
+          )
+        ) : (
+          <div className="modeSwitch group">
+            <button aria-pressed={!reviewing} onClick={() => view(false)}>
+              <Mark name="timeline" />
+              剪辑
+            </button>
+            <button aria-pressed={reviewing} onClick={() => view(true)}>
+              <Mark name="film" />
+              成片与发布
+            </button>
+          </div>
+        )}
         {!reviewing && (
           <ProjectPicker
             current={projects.find((p) => p.id === id) ?? current}
@@ -824,7 +822,13 @@ function Editor() {
         >
           <h2>
             {info ? '发布资料' : '属性调整'}
-            <small>{info ? revision?.key : label(target)}</small>
+            {online ? (
+              <button className="versionsLink" onClick={() => view(true)} disabled={busy}>
+                <Mark name="film" /> 原片与版本
+              </button>
+            ) : (
+              <small>{info ? revision?.key : label(target)}</small>
+            )}
             {project && (
               <button
                 className="inspectorSwitch"
@@ -883,7 +887,14 @@ function Editor() {
                           )}
                         </>
                       )}
-                      {online && <p>示例已重新配音，草稿自动保存在当前浏览器。</p>}
+                      {online && (
+                        <p>
+                          {project?.kind === '定制案例'
+                            ? '原工程配音 · ' + revision?.voice
+                            : '入门样片'}{' '}
+                          · 草稿保存在当前浏览器。
+                        </p>
+                      )}
                     </>
                   ) : (
                     <p>品牌片尾使用工程内的原视频，可在声音面板调整音量。</p>

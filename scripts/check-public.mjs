@@ -26,7 +26,13 @@ const top = new Set([
   'tsconfig.json',
 ]);
 // Only these exact, reviewed demo files may be binary. A replacement needs a fresh review.
+const manifest = join(root, 'scripts/showcase-files.json');
 const demoMedia = new Map([
+  ...Object.entries(existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')) : []).filter(
+    ([path, hash]) =>
+      /^examples\/showcase\/[\w/-]+\.(?:json|tsx|mp3|mp4|jpg|png|flac)$/.test(path) &&
+      /^[a-f0-9]{64}$/.test(hash),
+  ),
   // Public scripts narrated with Qwen stock voices, never cloned recordings.
   ['examples/orbit-voice.mp3', '8bb89cce6c48b64de594601edfae8eb1102aa3f7664084db63adfdbabce32f81'],
   ['examples/frames-voice.mp3', 'c50039281bd74327479513ef72dc9cdf81cf2da8a4fdbbe8ce7269c112c1842d'],
@@ -87,7 +93,8 @@ export function safeText(bytes) {
 }
 export function publicContent(path, bytes) {
   const expected = demoMedia.get(path);
-  return expected ? createHash('sha256').update(bytes).digest('hex') === expected : safeText(bytes);
+  if (expected && createHash('sha256').update(bytes).digest('hex') !== expected) return false;
+  return expected && !/\.(json|tsx)$/.test(path) ? true : safeText(bytes);
 }
 function run() {
   if (git('rev-parse', '--show-toplevel').toString().trim() !== root)

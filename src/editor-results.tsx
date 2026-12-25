@@ -553,7 +553,9 @@ export function Results({ catalog, current, refresh, onEdit, onRestore }: Librar
                   ? r && 'created' in r && <time>{date(Number(r.created))}</time>
                   : !!p.updated && <time title="项目更新时间">{date(p.updated)}</time>}
                 {voice(r?.voice)}
-                {online && r?.key === 'demo' && <span>剪辑与封面使用重新配音的多轨示例</span>}
+                {online && r?.key === 'demo' && (
+                  <span>{p.kind === '定制案例' ? '原工程分轨' : '多轨练习示例'}</span>
+                )}
                 {!!p.versions.length && <span>{p.versions.length} 个版本</span>}
               </div>
             </div>

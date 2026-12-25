@@ -7,7 +7,7 @@ import { JSDOM } from 'jsdom';
 import { buildPages } from '../scripts/build-pages.mjs';
 import { publicContent, publicPath } from '../scripts/check-public.mjs';
 import { probe, ff } from '../src/io.ts';
-import { restoreDraft, saveDraft } from '../src/editor-online.ts';
+import { example, restoreDraft, saveDraft } from '../src/editor-online.ts';
 import { studioMedia, studioSource } from '../src/pages-project.ts';
 import { withHistory } from '../src/pages-library.ts';
 import { savedProps } from '../src/compose.ts';
@@ -23,7 +23,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     /127\.0\.0\.1|file:\/\/|\.local\/|\/Users\/|projects\/|EDITOR_(ENTRY|MODEL)/,
   );
   const { window: w } = new JSDOM(html, {
-    url: 'https://sestid.github.io/Sestid-X/',
+    url: 'https://sestid.github.io/Sestid-X/?view=results&job=orbit',
     runScripts: 'outside-only',
   });
   t.after(() => w.close());
@@ -53,14 +53,17 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       assert(post.tags.every((t) => t.trim() && !t.startsWith('#')));
       if (post.name === 'B 站') {
         const chapters = post.chapters.split('\n');
-        assert.equal(chapters.length, model.shots.length);
-        for (const [i, shot] of model.shots.entries()) {
+        const sections = model.shots.filter(
+          (shot, i, a) => !i || a[i - 1].headline !== shot.headline,
+        );
+        assert.equal(chapters.length, sections.length);
+        for (const [i, shot] of sections.entries()) {
           const time = new Date(Math.floor(shot.from / 30) * 1000).toISOString().slice(14, 19);
           assert.equal(chapters[i], time + ' ' + shot.headline);
         }
       } else assert.equal(post.chapters, '');
     }
-    const base = 'studio/' + model.id + '/';
+    const base = 'studio/' + (p.kind === '定制案例' ? 'original-v1/' : '') + model.id + '/';
     assert.equal(version.pictures.length, 6);
     for (const [i, picture] of version.pictures.entries()) {
       const target = model.ids.filter((k) => k.startsWith('Cover-'))[i];
@@ -110,7 +113,38 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     }
     assert.equal(model.mediaBase, base);
     assert(model.shots.every((s) => typeof s.detail === 'string'));
-    assert.equal(model.frames, model.body + 60);
+    const original = {
+      bridge: [1793, 17, 3, 'mystery-04'],
+      skills: [1904, 21, 0, 'future-03'],
+      biosphere: [1516, 18, 0, 'mystery-04'],
+      starship: [1846, 18, 4, null],
+    }[model.id];
+    assert.equal(model.frames, model.body + (original ? 152 : 60));
+    if (original) {
+      const [frames, shots, mediaCount, track] = original;
+      assert.equal(model.frames, frames);
+      assert.equal(model.shots.length, shots);
+      assert.equal(model.media.length, mediaCount);
+      assert.equal(model.illustration, model.id);
+      assert.notEqual(model.version, 'studio-v2');
+      assert.doesNotMatch(JSON.stringify(model), /clone:|me-\d|claimIds|"speak"|"visual"/);
+      for (const target of ['Portrait', 'Landscape']) {
+        const mix = model.props[target];
+        assert.equal(mix.musicEnabled, !!track);
+        assert.equal(mix.sfxEnabled, !!track);
+        if (track) assert.equal(mix.musicTrack, track);
+      }
+      const decode = (path) => ff(['-i', path, '-f', 's16le', '-']);
+      for (const [flac, wav] of [
+        ['voice', 'mix.wav'],
+        ...(track ? [['effects', 'sound/effects.wav']] : []),
+      ])
+        assert(
+          decode(join(site, base, wav)).equals(
+            decode(join('examples/showcase', model.id, flac + '.flac')),
+          ),
+        );
+    }
     assert.equal(model.duck.length, model.body);
     assert(model.duck.includes(1));
     assert(
@@ -124,8 +158,10 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       model.shots.map((s) => s.text).join(''),
       model.captions.map((c) => c.text).join(''),
     );
-    assert(model.media.some((m) => m.kind === 'image'));
-    assert(model.media.some((m) => m.kind === 'video'));
+    if (!original) {
+      assert(model.media.some((m) => m.kind === 'image'));
+      assert(model.media.some((m) => m.kind === 'video'));
+    }
     for (const item of model.media) {
       const video = item.kind === 'video';
       const url = base + 'article/' + item.id + (video ? '.mp4' : '.jpg');
@@ -145,11 +181,19 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       const lanes = lanesFor(model, props, k === 'Landscape');
       assert.deepEqual(
         lanes.map((l) => l.kind),
-        ['shots', 'media', 'captions', 'voice', 'music', 'effects', 'outro'],
+        [
+          'shots',
+          ...(model.media.length ? ['media'] : []),
+          'captions',
+          'voice',
+          'music',
+          'effects',
+          'outro',
+        ],
       );
-      assert(lanes[1].clips.every((c) => c.image && assets.has(c.image)));
-      assert.equal(lanes[5].clips.length, model.cues.length);
-      assert.equal(lanes[6].clips[0].from, model.body);
+      if (model.media.length) assert(lanes[1].clips.every((c) => c.image && assets.has(c.image)));
+      assert.equal(lanes.at(-2).clips.length, model.cues.length);
+      assert.equal(lanes.at(-1).clips[0].from, model.body);
       for (const lane of lanes) {
         assert(lane.clips.length);
         for (const c of lane.clips) assert(c.from >= 0 && c.end > c.from && c.end <= model.frames);
@@ -160,7 +204,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       }
       const next = model.tracks.find((t) => t !== props.musicTrack);
       assert.equal(
-        lanesFor(model, { ...props, musicTrack: next }, true)[4].audio,
+        lanesFor(model, { ...props, musicTrack: next }, true).at(-3).audio,
         base + 'sound/' + next + '.mp3',
       );
     }
@@ -180,7 +224,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     if (url.startsWith('studio/')) {
       assert.match(
         url,
-        /^studio\/[a-z]+\/(?:covers\/(?:grid|(?:9x16|16x9|3x4)-[AB])\.jpg|captions\.srt|(?:levels|assets|plan|timeline|publish)\.json|(?:voice|music|review)\.md|(?:douyin|kuaishou|channels|bilibili|xiaohongshu)\.md|article\/M\d+\.(jpg|mp4)|mix\.wav|brand\/(?:logo\.png|end-(?:9x16|16x9)\.mp4)|sound\/(?:effects\.wav|[a-z]+-01\.mp3))$/,
+        /^studio\/(?:original-v1\/)?[a-z]+\/(?:covers\/(?:grid|(?:9x16|16x9|3x4)-[AB])\.jpg|captions\.srt|(?:levels|assets|plan|timeline|publish)\.json|(?:voice|music|review)\.md|(?:douyin|kuaishou|channels|bilibili|xiaohongshu)\.md|article\/M\d+\.(jpg|mp4)|mix\.wav|brand\/(?:logo\.png|end-(?:9x16|16x9)\.mp4)|sound\/(?:effects\.wav|[a-z]+-\d{2}\.mp3))$/,
       );
       continue;
     }
@@ -209,6 +253,9 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
       'src/Article.tsx',
       'src/Diagram.tsx',
       'src/Orbit.tsx',
+      ...['Showcase', 'Bridge', 'Weekly', 'Flight', 'Biosphere'].map(
+        (name) => 'src/' + name + '.tsx',
+      ),
     ].sort(),
   );
   assert.deepEqual(
@@ -263,6 +310,13 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   globalThis.localStorage = w.localStorage;
   globalThis.location = w.location;
   try {
+    globalThis.document = w.document;
+    globalThis.location = new URL('https://sestid.github.io/Sestid-X/');
+    assert.equal(example().id, 'bridge');
+    globalThis.location.hash = '#id=skills';
+    assert.equal(example().id, 'skills');
+    globalThis.location.search = '?job=starship';
+    assert.equal(example().id, 'starship');
     const props = structuredClone(sample.props);
     Object.assign(props.Landscape, {
       voiceVolume: 0,
@@ -284,6 +338,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
     for (const k of ['voiceVolume', 'musicTrack', 'highlightColor'])
       assert.equal(restored[k], sample.props.Landscape[k]);
   } finally {
+    delete globalThis.document;
     delete globalThis.location;
     delete globalThis.localStorage;
   }
@@ -298,6 +353,7 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   for (let i = 0; i < 150 && !w.document.querySelector('.resultRow'); i++)
     await new Promise((r) => setTimeout(r, 10));
   assert.equal(w.document.querySelectorAll('.resultRow').length, 6);
+  assert(!w.document.querySelector('.modeSwitch'));
   assert.match(w.document.querySelector('.resultActions').textContent, /体验剪辑/);
   assert.equal(
     w.document.querySelector('.resultVideo video').src,

@@ -5,6 +5,7 @@ import { postFiles, type Post } from './social.ts';
 
 export function filmData(m: Example) {
   return {
+    illustration: m.illustration,
     timeline: m.shots,
     bodyFrames: m.body,
     totalFrames: m.frames,

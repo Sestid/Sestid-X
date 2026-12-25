@@ -9,6 +9,7 @@ export const repository = 'https://github.com/Sestid/Sestid-X';
 export type Example = Model & {
   sources: unknown[];
   speaker: string;
+  illustration?: string;
   mediaBase: string;
   theme: string;
   kicker: string;
@@ -18,7 +19,11 @@ let inputs: Catalog & { models: Example[] };
 export function samples() {
   return (inputs ??= JSON.parse(document.getElementById('data')!.textContent!));
 }
-export function example(id = new URLSearchParams(location.search).get('job')) {
+export function example(
+  id = new URLSearchParams(location.search).get('job') ??
+    new URLSearchParams(location.hash.slice(1)).get('id') ??
+    'bridge',
+) {
   const { models } = samples();
   return models.find((m) => m.id === id) ?? models[0];
 }

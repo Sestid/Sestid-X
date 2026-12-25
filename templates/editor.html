@@ -1953,9 +1953,20 @@
       .online .resultActions .primary {
         padding-inline: 18px;
       }
-      .online .modeSwitch button {
-        padding-inline: 9px;
+      .online .versionsLink {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-left: auto;
+        padding: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #c4c6cf;
+        white-space: nowrap;
       }
+      .online .versionsLink:hover { color: #ffbe89; }
+      .online .versionsLink + .inspectorSwitch { margin-left: 0; }
+      .online .right h2 { gap: 4px; padding-inline: 10px; }
       @media (max-width: 1100px) {
         .online main:not(.reviewing) .repoLink {
           display: none;
@@ -2055,10 +2066,6 @@
         }
       }
       @media (max-width: 390px) {
-        .online .modeSwitch button {
-          padding-inline: 6px;
-          font-size: 12px;
-        }
         .online .reviewing .logo {
           display: none;
         }

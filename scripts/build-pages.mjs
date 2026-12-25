@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { audioLevels } from '../src/levels.ts';
 import { probe } from '../src/io.ts';
 import { documents } from '../src/pages-project.ts';
-import { studioTemplate, renderCovers } from './pages-studio.mjs';
+import { studioTemplate, copyCovers } from './pages-studio.mjs';
 import { createHash } from 'node:crypto';
 import { resolve, join } from 'node:path';
 import { bundleEditor } from '../src/editor-bundle.ts';
@@ -30,7 +30,9 @@ export async function buildPages(parent) {
     fs.copyFileSync(publicFile(path), join(out, url));
     return url;
   }
-  const tmp = fs.mkdtempSync(join(parent, 'seed-'));
+  const cache = join(root, '.cache');
+  fs.mkdirSync(cache, { recursive: true });
+  const tmp = fs.mkdtempSync(join(cache, 'seed-'));
   try {
     const library = seedStudio(tmp),
       footage = new Map();
@@ -78,6 +80,8 @@ export async function buildPages(parent) {
         const stream = meta.streams.find((s) => s.codec_type === 'video');
         if (!stream || !meta.streams.some((s) => s.codec_type === 'audio'))
           throw Error('样片音视频不完整 ' + id);
+        if (!plan && Number(stream.nb_frames) !== model.frames)
+          throw Error('原片与工程帧数不一致 ' + id);
         Object.assign(v, {
           width: stream.width,
           height: stream.height,
@@ -143,8 +147,11 @@ export async function buildPages(parent) {
     }
     const source = studioTemplate();
     fs.writeFileSync(join(out, 'studio/template.json'), JSON.stringify(source));
-    await renderCovers(out, models, source);
-    const template = join(root, 'templates/remotion/src');
+    copyCovers(out, models);
+    const template = join(tmp, 'src');
+    fs.mkdirSync(template);
+    for (const [name, content] of Object.entries(source))
+      if (name.startsWith('src/')) fs.writeFileSync(join(tmp, name), content);
     const result = await bundleEditor(join(template, 'Film.tsx'), {
       name: 'public-project',
       setup(b) {

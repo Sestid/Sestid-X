@@ -50,3 +50,18 @@ templates/remotion/public/
 
 # Local agent link to the canonical Skill
 /.claude/skills/sestidx
+
+# Reviewed public editor snapshots
+!/examples/showcase/biosphere/effects.flac
+!/examples/showcase/biosphere/voice.flac
+!/examples/showcase/brand/end-16x9.mp4
+!/examples/showcase/brand/end-9x16.mp4
+!/examples/showcase/bridge/M92.mp4
+!/examples/showcase/bridge/effects.flac
+!/examples/showcase/bridge/voice.flac
+!/examples/showcase/future-03.mp3
+!/examples/showcase/mystery-04.mp3
+!/examples/showcase/skills/effects.flac
+!/examples/showcase/skills/voice.flac
+!/examples/showcase/starship/end-16x9.mp4
+!/examples/showcase/starship/voice.flac

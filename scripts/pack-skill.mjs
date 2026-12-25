@@ -33,7 +33,7 @@ try {
   for (const path of [...files].sort()) {
     if (
       !publicPath(path) ||
-      !/^(src\/|scripts\/|templates\/|examples\/.*\.json$|\.agents\/|docs\/[^/]+\.md$|(?:Install|Dashboard)\.command$|LICENSE$|README.md$|tsconfig.json$|package(?:-lock)?.json$)/.test(
+      !/^(src\/|scripts\/|templates\/|examples\/[\w-]+\.json$|\.agents\/|docs\/[^/]+\.md$|(?:Install|Dashboard)\.command$|LICENSE$|README.md$|tsconfig.json$|package(?:-lock)?.json$)/.test(
         path,
       )
     )

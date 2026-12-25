@@ -89,21 +89,28 @@ function extract(folder, source, ref, shot) {
 }
 
 export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, footage }) {
-  const spec = json(join(root, 'examples/pages.json'))[id];
-  const { speaker, style, captions, totalFrames: body } = spec;
-  const base = plan ? json(join(root, 'examples/' + plan + '.json')) : {};
-  const shots = spec.timeline.map((s, i) => {
-    const { kind, labels, values, unit, detail } = base.lines?.[i] ?? {};
-    if (base.lines && base.lines[i]?.text !== s.text) throw Error('请先更新示例配音 ' + id);
-    return {
-      ...s,
-      kind: kind ?? 'process',
-      labels: labels ?? [s.highlights[0], s.headline],
-      values,
-      unit,
-      detail: detail ?? '',
-    };
-  });
+  const asset = (name) => publicFile('examples/showcase/' + name);
+  const local = (name) => asset(id + '/' + name);
+  const original = plan ? null : json(local('project.json'));
+  const spec = plan ? json(join(root, 'examples/pages.json'))[id] : null;
+  const speaker = original ? (id === 'starship' ? 'Dylan' : '作者配音') : spec.speaker;
+  const captions = original?.captions ?? spec.captions;
+  const body = original?.body ?? spec.totalFrames;
+  const base = original ?? json(join(root, 'examples/' + plan + '.json'));
+  const shots =
+    original?.shots ??
+    spec.timeline.map((s, i) => {
+      const { kind, labels, values, unit, detail } = base.lines?.[i] ?? {};
+      if (base.lines && base.lines[i]?.text !== s.text) throw Error('请先更新示例配音 ' + id);
+      return {
+        ...s,
+        kind: kind ?? 'process',
+        labels: labels ?? [s.highlights[0], s.headline],
+        values,
+        unit,
+        detail: detail ?? '',
+      };
+    });
   // Keep the editorial plans as the source of truth for existing platform copy.
   const supplement = json(join(root, 'examples/pages-posts.json'))[id];
   const posts = Object.keys(platforms).map((platform) => {
@@ -128,46 +135,90 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
     coverB: base.coverB ?? title,
     focus: base.focus ?? shots[0].highlights[0],
   };
-  const mediaBase = 'studio/' + id + '/',
+  const version = original ? 'original-v1' : 'studio-v2';
+  const mediaBase = 'studio/' + (original ? version + '/' : '') + id + '/',
     dir = mkdir(join(out, mediaBase));
   mkdir(join(dir, 'article'));
   mkdir(join(dir, 'sound'));
   for (const file of ['logo.png', 'end-16x9.mp4', 'end-9x16.mp4']) {
-    fs.copyFileSync(join(tmp, 'brand', file), join(mkdir(join(dir, 'brand')), file));
+    const src = !original
+      ? join(tmp, 'brand', file)
+      : id === 'starship' && file === 'end-16x9.mp4'
+        ? local(file)
+        : asset('brand/' + file);
+    fs.copyFileSync(src, join(mkdir(join(dir, 'brand')), file));
   }
-  const media = spec.media.map((ref) =>
-    extract(dir, footage.get(ref.source), ref, shots[ref.index]),
-  );
-  const sound = planSound(
-    { ...design, lines: shots },
-    { timeline: shots, captions },
-    { style },
-    library,
-  );
-  const tracks = sound.tracks.map((t) => t.id);
-  const trackNames = Object.fromEntries(sound.tracks.map((t) => [t.id, t.title]));
-  const effectList = Object.fromEntries(
-    library
-      .filter((t) => sound.cues.some((c) => c.id === t.id))
-      .map((t) => [t.id, { title: t.title, seconds: t.seconds }]),
-  );
-  for (const track of tracks)
-    fs.copyFileSync(join(tmp, 'sound', track + '.mp3'), join(dir, 'sound', track + '.mp3'));
-  renderEffects(join(dir, 'sound/effects.wav'), sound, (key) => join(tmp, 'sound', key + '.wav'));
-  ff([
-    '-i',
-    publicFile('examples/' + id + '-voice.mp3'),
-    '-ar',
-    '24000',
-    '-ac',
-    '1',
-    join(dir, 'mix.wav'),
-  ]);
-  const props = filmDefaults({ brand: 'SESTID X', color: accent }, design, shots);
-  for (const k of ['Portrait', 'Landscape']) Object.assign(props[k], sound.controls);
+  const media = original
+    ? original.media.map((item) => {
+        const video = item.kind === 'video';
+        const name = item.id + (video ? '.mp4' : '.jpg');
+        const path = join(dir, 'article', name);
+        fs.copyFileSync(local(name), path);
+        if (video)
+          ff([
+            '-i',
+            path,
+            '-frames:v',
+            '1',
+            '-vf',
+            'scale=200:-2',
+            join(dir, 'article', item.id + '.jpg'),
+          ]);
+        return { ...item, poster: video };
+      })
+    : spec.media.map((ref) => extract(dir, footage.get(ref.source), ref, shots[ref.index]));
+
+  // Keep optional demo tracks available. Never synthesize over an existing mix.
+  const mixed = original && original.cues.length > 0;
+  const sound = mixed
+    ? original
+    : planSound(
+        { ...design, lines: shots },
+        { timeline: shots, captions },
+        { style: spec?.style ?? 'epic' },
+        library,
+      );
+  const trackNames = {
+    ...Object.fromEntries(library.filter((t) => t.kind === 'music').map((t) => [t.id, t.title])),
+    ...original?.trackNames,
+  };
+  const tracks = Object.keys(trackNames);
+  const effectList = mixed
+    ? original.effects
+    : Object.fromEntries(
+        library
+          .filter((t) => sound.cues.some((c) => c.id === t.id))
+          .map((t) => [t.id, { title: t.title, seconds: t.seconds }]),
+      );
+  for (const track of tracks) {
+    const file = track + '.mp3';
+    fs.copyFileSync(
+      original?.trackNames[track] ? asset(file) : join(tmp, 'sound', file),
+      join(dir, 'sound', file),
+    );
+  }
+  const effects = join(dir, 'sound/effects.wav');
+  if (mixed) ff(['-i', local('effects.flac'), '-c:a', 'pcm_s16le', effects]);
+  else renderEffects(effects, sound, (key) => join(tmp, 'sound', key + '.wav'));
+  const voice = original ? local('voice.flac') : publicFile('examples/' + id + '-voice.mp3');
+  ff(['-i', voice, '-c:a', 'pcm_s16le', join(dir, 'mix.wav')]);
+  const props =
+    original?.props ?? filmDefaults({ brand: 'SESTID X', color: accent }, design, shots);
+  if (!mixed) {
+    // The Starship original has narration and outro audio only.
+    for (const k of ['Portrait', 'Landscape'])
+      Object.assign(
+        props[k],
+        sound.controls,
+        original ? { voiceVolume: 1, outroVolume: 1, musicEnabled: false, sfxEnabled: false } : {},
+      );
+  }
   const audio = [
-    { name: '示例旁白 · ' + speaker, url: mediaBase + 'mix.wav' },
-    { name: '动作音效', url: mediaBase + 'sound/effects.wav' },
+    { name: (original ? '原工程旁白 · ' : '示例旁白 · ') + speaker, url: mediaBase + 'mix.wav' },
+    {
+      name: original && !mixed ? '可选动作音效' : '动作音效',
+      url: mediaBase + 'sound/effects.wav',
+    },
     ...tracks.map((k) => ({
       name: '配乐 · ' + trackNames[k],
       url: mediaBase + 'sound/' + k + '.mp3',
@@ -175,12 +226,15 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
   ];
   const model = {
     id,
-    version: 'studio-v2',
+    version,
+    illustration: original ? id : undefined,
     mediaBase,
     speaker,
-    sources: spec.media.map((ref, i) => ({ ...ref, id: media[i].id })),
+    sources: original
+      ? media.map(({ id, kind }) => ({ id, kind, source: props.Portrait.credit }))
+      : spec.media.map((ref, i) => ({ ...ref, id: media[i].id })),
     shots,
-    frames: body + 60,
+    frames: original?.frames ?? body + 60,
     body,
     props,
     sizes: compositionSizes(),

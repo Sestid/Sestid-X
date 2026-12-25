@@ -1,0 +1,651 @@
+{
+  "theme": "diagram",
+  "kicker": "STARSHIP   /   FLIGHT 16",
+  "focus": "星舰",
+  "props": {
+    "Portrait": {
+      "title": "星舰双回收，能省多少钱？",
+      "accent": "#FF974F",
+      "highlightColor": "#FFD167",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意",
+      "heading_L01": "一枚火箭，接两次",
+      "note_L01": "星舰第16飞 · 两级分开返回",
+      "emphasis_L01": "接了两次",
+      "heading_L02": "先接住助推器",
+      "note_L02": "发射后约六分半 · 一级返场",
+      "emphasis_L02": "六分多钟|助推器",
+      "showMedia_L02": true,
+      "mediaCaption_L02": "助推器返场  ·  原文配图",
+      "focusX_L02": 50,
+      "focusY_L02": 0,
+      "fillMedia_L02": true,
+      "heading_L03": "等了22个多小时",
+      "note_L03": "飞船还在绕地球飞行",
+      "emphasis_L03": "22个多小时",
+      "heading_L04": "再接住飞船",
+      "note_L04": "同一次任务 · 首次两级都收回",
+      "emphasis_L04": "同一座塔|飞船",
+      "showMedia_L04": true,
+      "mediaCaption_L04": "飞船回到塔架  ·  原文直播截图",
+      "focusX_L04": 50,
+      "focusY_L04": 50,
+      "fillMedia_L04": false,
+      "heading_L05": "那能省多少？",
+      "note_L05": "把一公斤货物送进轨道",
+      "emphasis_L05": "两截|省多少钱",
+      "heading_L06": "99% 从哪来？",
+      "note_L06": "SpaceX 招股书 · 入轨成本目标",
+      "emphasis_L06": "99%",
+      "heading_L07": "先看比较基准",
+      "note_L07": "每公斤入轨成本的历史均值",
+      "emphasis_L07": "跟谁比",
+      "heading_L08": "历史平均成本",
+      "note_L08": "SpaceX 招股书引述 NASA 数据",
+      "emphasis_L08": "历史平均数",
+      "heading_L09": "每公斤 18500 美元",
+      "note_L09": "历史均值 · 用来做比较",
+      "emphasis_L09": "18500美元",
+      "heading_L10": "假设省下 99%",
+      "note_L10": "把历史成本分成一百份",
+      "emphasis_L10": "99%",
+      "heading_L11": "每公斤 185 美元",
+      "note_L11": "按目标推算 · 尚未实测",
+      "emphasis_L11": "185美元",
+      "heading_L12": "目标离现实多远？",
+      "note_L12": "单次回收无法给出每公斤成本",
+      "emphasis_L12": "降本目标|验证",
+      "showMedia_L12": true,
+      "mediaCaption_L12": "星舰升空  ·  原文配图",
+      "focusX_L12": 50,
+      "focusY_L12": 16,
+      "fillMedia_L12": true,
+      "heading_L13": "回收只是第一步",
+      "note_L13": "还得让同一套硬件重复服役",
+      "emphasis_L13": "两级|制造成本",
+      "showMedia_L13": true,
+      "mediaCaption_L13": "助推器已被接住  ·  原文配图",
+      "focusX_L13": 50,
+      "focusY_L13": 42,
+      "fillMedia_L13": true,
+      "heading_L14": "同一套能飞几次？",
+      "note_L14": "复飞次数影响每趟分摊的制造成本",
+      "emphasis_L14": "再飞几次",
+      "heading_L15": "哪些瓦要换？",
+      "note_L15": "再入后 · 检查热防护系统",
+      "emphasis_L15": "隔热瓦",
+      "heading_L16": "还要检修多久？",
+      "note_L16": "下次起飞前 · 检查发动机",
+      "emphasis_L16": "发动机",
+      "heading_L17": "成本和报价",
+      "note_L17": "火箭公司的成本 ≠ 客户的账单",
+      "emphasis_L17": "省了钱|便宜多少",
+      "heading_L18": "最后看客户报价",
+      "note_L18": "下一次复飞，下一张订单",
+      "emphasis_L18": "报价单"
+    },
+    "Landscape": {
+      "title": "星舰双回收，能省多少钱？",
+      "accent": "#FF974F",
+      "highlightColor": "#FFD167",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意",
+      "heading_L01": "一枚火箭，接两次",
+      "note_L01": "星舰第16飞 · 两级分开返回",
+      "emphasis_L01": "接了两次",
+      "heading_L02": "先接住助推器",
+      "note_L02": "发射后约六分半 · 一级返场",
+      "emphasis_L02": "六分多钟|助推器",
+      "showMedia_L02": true,
+      "mediaCaption_L02": "助推器返场  ·  原文配图",
+      "focusX_L02": 50,
+      "focusY_L02": 0,
+      "fillMedia_L02": true,
+      "heading_L03": "等了22个多小时",
+      "note_L03": "飞船还在绕地球飞行",
+      "emphasis_L03": "22个多小时",
+      "heading_L04": "再接住飞船",
+      "note_L04": "同一次任务 · 首次两级都收回",
+      "emphasis_L04": "同一座塔|飞船",
+      "showMedia_L04": true,
+      "mediaCaption_L04": "飞船回到塔架  ·  原文直播截图",
+      "focusX_L04": 50,
+      "focusY_L04": 50,
+      "fillMedia_L04": false,
+      "heading_L05": "那能省多少？",
+      "note_L05": "把一公斤货物送进轨道",
+      "emphasis_L05": "两截|省多少钱",
+      "heading_L06": "99% 从哪来？",
+      "note_L06": "SpaceX 招股书 · 入轨成本目标",
+      "emphasis_L06": "99%",
+      "heading_L07": "先看比较基准",
+      "note_L07": "每公斤入轨成本的历史均值",
+      "emphasis_L07": "跟谁比",
+      "heading_L08": "历史平均成本",
+      "note_L08": "SpaceX 招股书引述 NASA 数据",
+      "emphasis_L08": "历史平均数",
+      "heading_L09": "每公斤 18500 美元",
+      "note_L09": "历史均值 · 用来做比较",
+      "emphasis_L09": "18500美元",
+      "heading_L10": "假设省下 99%",
+      "note_L10": "把历史成本分成一百份",
+      "emphasis_L10": "99%",
+      "heading_L11": "每公斤 185 美元",
+      "note_L11": "按目标推算 · 尚未实测",
+      "emphasis_L11": "185美元",
+      "heading_L12": "目标离现实多远？",
+      "note_L12": "单次回收无法给出每公斤成本",
+      "emphasis_L12": "降本目标|验证",
+      "showMedia_L12": true,
+      "mediaCaption_L12": "星舰升空  ·  原文配图",
+      "focusX_L12": 50,
+      "focusY_L12": 16,
+      "fillMedia_L12": true,
+      "heading_L13": "回收只是第一步",
+      "note_L13": "还得让同一套硬件重复服役",
+      "emphasis_L13": "两级|制造成本",
+      "showMedia_L13": true,
+      "mediaCaption_L13": "助推器已被接住  ·  原文配图",
+      "focusX_L13": 50,
+      "focusY_L13": 42,
+      "fillMedia_L13": true,
+      "heading_L14": "同一套能飞几次？",
+      "note_L14": "复飞次数影响每趟分摊的制造成本",
+      "emphasis_L14": "再飞几次",
+      "heading_L15": "哪些瓦要换？",
+      "note_L15": "再入后 · 检查热防护系统",
+      "emphasis_L15": "隔热瓦",
+      "heading_L16": "还要检修多久？",
+      "note_L16": "下次起飞前 · 检查发动机",
+      "emphasis_L16": "发动机",
+      "heading_L17": "成本和报价",
+      "note_L17": "火箭公司的成本 ≠ 客户的账单",
+      "emphasis_L17": "省了钱|便宜多少",
+      "heading_L18": "最后看客户报价",
+      "note_L18": "下一次复飞，下一张订单",
+      "emphasis_L18": "报价单"
+    },
+    "Cover-9x16-A": {
+      "title": "星舰双回收\n真能省99%？",
+      "accent": "#FF974F",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意"
+    },
+    "Cover-9x16-B": {
+      "title": "一枚火箭\n为什么接两次？",
+      "accent": "#FF974F",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意"
+    },
+    "Cover-3x4-A": {
+      "title": "星舰双回收\n真能省99%？",
+      "accent": "#FF974F",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意"
+    },
+    "Cover-3x4-B": {
+      "title": "一枚火箭\n为什么接两次？",
+      "accent": "#FF974F",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意"
+    },
+    "Cover-16x9-A": {
+      "title": "星舰双回收\n真能省99%？",
+      "accent": "#FF974F",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意"
+    },
+    "Cover-16x9-B": {
+      "title": "一枚火箭\n为什么接两次？",
+      "accent": "#FF974F",
+      "offsetX": 0,
+      "offsetY": 0,
+      "zoom": 1,
+      "showCaptions": true,
+      "brand": "SESTID X",
+      "credit": "图源  懂夕夕原文  ·  资料  AP / SpaceX 招股书  ·  动画示意"
+    }
+  },
+  "media": [
+    {
+      "id": "M03",
+      "kind": "image",
+      "width": 1080,
+      "height": 720,
+      "frames": 0
+    },
+    {
+      "id": "M05",
+      "kind": "image",
+      "width": 1080,
+      "height": 596,
+      "frames": 0
+    },
+    {
+      "id": "M02",
+      "kind": "image",
+      "width": 1080,
+      "height": 720,
+      "frames": 0
+    },
+    {
+      "id": "M04",
+      "kind": "image",
+      "width": 1000,
+      "height": 600,
+      "frames": 0
+    }
+  ],
+  "frames": 1846,
+  "body": 1694,
+  "duck": [],
+  "cues": [],
+  "effects": {},
+  "trackNames": {},
+  "captions": [
+    {
+      "startMs": 185,
+      "endMs": 3055,
+      "text": "同一枚火箭，发射塔接了两次。"
+    },
+    {
+      "startMs": 3625,
+      "endMs": 5535,
+      "text": "星舰升空六分多钟，"
+    },
+    {
+      "startMs": 5785,
+      "endMs": 7295,
+      "text": "助推器先回来了。"
+    },
+    {
+      "startMs": 7865,
+      "endMs": 9775,
+      "text": "又过了22个多小时，"
+    },
+    {
+      "startMs": 10025,
+      "endMs": 11055,
+      "text": "同一座塔，"
+    },
+    {
+      "startMs": 11145,
+      "endMs": 13535,
+      "text": "接住了从轨道返回的飞船。"
+    },
+    {
+      "startMs": 13595,
+      "endMs": 14945,
+      "text": "两截都接住了，"
+    },
+    {
+      "startMs": 15115,
+      "endMs": 17185,
+      "text": "送货上天能省多少钱？"
+    },
+    {
+      "startMs": 17595,
+      "endMs": 20385,
+      "text": "你可能看到过一个数字，99%。"
+    },
+    {
+      "startMs": 21035,
+      "endMs": 22625,
+      "text": "先看看它跟谁比。"
+    },
+    {
+      "startMs": 23115,
+      "endMs": 25825,
+      "text": "招股书里引用了一个历史平均数。"
+    },
+    {
+      "startMs": 25885,
+      "endMs": 29715,
+      "text": "送一公斤上天，要花18500美元。"
+    },
+    {
+      "startMs": 30205,
+      "endMs": 32835,
+      "text": "如果真能省掉99%，"
+    },
+    {
+      "startMs": 32925,
+      "endMs": 35875,
+      "text": "一公斤就只要185美元。"
+    },
+    {
+      "startMs": 36205,
+      "endMs": 37555,
+      "text": "这是降本目标。"
+    },
+    {
+      "startMs": 38445,
+      "endMs": 40115,
+      "text": "那这次验证了什么？"
+    },
+    {
+      "startMs": 40385,
+      "endMs": 41895,
+      "text": "两级都能收回来。"
+    },
+    {
+      "startMs": 42065,
+      "endMs": 43975,
+      "text": "可要摊薄制造成本，"
+    },
+    {
+      "startMs": 43985,
+      "endMs": 46055,
+      "text": "还得看它能再飞几次。"
+    },
+    {
+      "startMs": 46385,
+      "endMs": 48935,
+      "text": "每次回来，隔热瓦要换多少？"
+    },
+    {
+      "startMs": 48945,
+      "endMs": 50855,
+      "text": "发动机要修多久？"
+    },
+    {
+      "startMs": 51125,
+      "endMs": 52805,
+      "text": "就算发射省了钱，"
+    },
+    {
+      "startMs": 52805,
+      "endMs": 54315,
+      "text": "客户能便宜多少，"
+    },
+    {
+      "startMs": 54405,
+      "endMs": 56315,
+      "text": "得等他拿到报价单才知道。"
+    }
+  ],
+  "shots": [
+    {
+      "id": "L01",
+      "text": "同一枚火箭，发射塔接了两次。",
+      "headline": "一枚火箭，接两次",
+      "highlights": [
+        "接了两次"
+      ],
+      "detail": "星舰第16飞 · 两级分开返回",
+      "from": 0,
+      "frames": 109,
+      "kind": "evidence"
+    },
+    {
+      "id": "L02",
+      "text": "星舰升空六分多钟，助推器先回来了。",
+      "headline": "先接住助推器",
+      "highlights": [
+        "六分多钟",
+        "助推器"
+      ],
+      "detail": "发射后约六分半 · 一级返场",
+      "from": 109,
+      "frames": 128,
+      "kind": "evidence",
+      "media": {
+        "id": "M03",
+        "caption": "助推器返场  ·  原文配图",
+        "fit": "cover",
+        "focusX": 50,
+        "focusY": 0,
+        "startSec": 0
+      }
+    },
+    {
+      "id": "L03",
+      "text": "又过了22个多小时，",
+      "headline": "等了22个多小时",
+      "highlights": [
+        "22个多小时"
+      ],
+      "detail": "飞船还在绕地球飞行",
+      "from": 237,
+      "frames": 64,
+      "kind": "evidence"
+    },
+    {
+      "id": "L04",
+      "text": "同一座塔，接住了从轨道返回的飞船。",
+      "headline": "再接住飞船",
+      "highlights": [
+        "同一座塔",
+        "飞船"
+      ],
+      "detail": "同一次任务 · 首次两级都收回",
+      "from": 301,
+      "frames": 107,
+      "kind": "evidence",
+      "media": {
+        "id": "M05",
+        "caption": "飞船回到塔架  ·  原文直播截图",
+        "fit": "contain",
+        "focusX": 50,
+        "focusY": 50,
+        "startSec": 0
+      }
+    },
+    {
+      "id": "L05",
+      "text": "两截都接住了，送货上天能省多少钱？",
+      "headline": "那能省多少？",
+      "highlights": [
+        "两截",
+        "省多少钱"
+      ],
+      "detail": "把一公斤货物送进轨道",
+      "from": 408,
+      "frames": 120,
+      "kind": "evidence"
+    },
+    {
+      "id": "L06",
+      "text": "你可能看到过一个数字，99%。",
+      "headline": "99% 从哪来？",
+      "highlights": [
+        "99%"
+      ],
+      "detail": "SpaceX 招股书 · 入轨成本目标",
+      "from": 528,
+      "frames": 104,
+      "kind": "evidence"
+    },
+    {
+      "id": "L07",
+      "text": "先看看它跟谁比。",
+      "headline": "先看比较基准",
+      "highlights": [
+        "跟谁比"
+      ],
+      "detail": "每公斤入轨成本的历史均值",
+      "from": 632,
+      "frames": 62,
+      "kind": "evidence"
+    },
+    {
+      "id": "L08",
+      "text": "招股书里引用了一个历史平均数。",
+      "headline": "历史平均成本",
+      "highlights": [
+        "历史平均数"
+      ],
+      "detail": "SpaceX 招股书引述 NASA 数据",
+      "from": 694,
+      "frames": 83,
+      "kind": "evidence"
+    },
+    {
+      "id": "L09",
+      "text": "送一公斤上天，要花18500美元。",
+      "headline": "每公斤 18500 美元",
+      "highlights": [
+        "18500美元"
+      ],
+      "detail": "历史均值 · 用来做比较",
+      "from": 777,
+      "frames": 130,
+      "kind": "evidence"
+    },
+    {
+      "id": "L10",
+      "text": "如果真能省掉99%，",
+      "headline": "假设省下 99%",
+      "highlights": [
+        "99%"
+      ],
+      "detail": "把历史成本分成一百份",
+      "from": 907,
+      "frames": 81,
+      "kind": "evidence"
+    },
+    {
+      "id": "L11",
+      "text": "一公斤就只要185美元。",
+      "headline": "每公斤 185 美元",
+      "highlights": [
+        "185美元"
+      ],
+      "detail": "按目标推算 · 尚未实测",
+      "from": 988,
+      "frames": 99,
+      "kind": "evidence"
+    },
+    {
+      "id": "L12",
+      "text": "这是降本目标。那这次验证了什么？",
+      "headline": "目标离现实多远？",
+      "highlights": [
+        "降本目标",
+        "验证"
+      ],
+      "detail": "单次回收无法给出每公斤成本",
+      "from": 1087,
+      "frames": 125,
+      "kind": "evidence",
+      "media": {
+        "id": "M02",
+        "caption": "星舰升空  ·  原文配图",
+        "fit": "cover",
+        "focusX": 50,
+        "focusY": 16,
+        "startSec": 0
+      }
+    },
+    {
+      "id": "L13",
+      "text": "两级都能收回来。可要摊薄制造成本，",
+      "headline": "回收只是第一步",
+      "highlights": [
+        "两级",
+        "制造成本"
+      ],
+      "detail": "还得让同一套硬件重复服役",
+      "from": 1212,
+      "frames": 108,
+      "kind": "evidence",
+      "media": {
+        "id": "M04",
+        "caption": "助推器已被接住  ·  原文配图",
+        "fit": "cover",
+        "focusX": 50,
+        "focusY": 42,
+        "startSec": 0
+      }
+    },
+    {
+      "id": "L14",
+      "text": "还得看它能再飞几次。",
+      "headline": "同一套能飞几次？",
+      "highlights": [
+        "再飞几次"
+      ],
+      "detail": "复飞次数影响每趟分摊的制造成本",
+      "from": 1320,
+      "frames": 72,
+      "kind": "evidence"
+    },
+    {
+      "id": "L15",
+      "text": "每次回来，隔热瓦要换多少？",
+      "headline": "哪些瓦要换？",
+      "highlights": [
+        "隔热瓦"
+      ],
+      "detail": "再入后 · 检查热防护系统",
+      "from": 1392,
+      "frames": 77,
+      "kind": "evidence"
+    },
+    {
+      "id": "L16",
+      "text": "发动机要修多久？",
+      "headline": "还要检修多久？",
+      "highlights": [
+        "发动机"
+      ],
+      "detail": "下次起飞前 · 检查发动机",
+      "from": 1469,
+      "frames": 65,
+      "kind": "evidence"
+    },
+    {
+      "id": "L17",
+      "text": "就算发射省了钱，客户能便宜多少，",
+      "headline": "成本和报价",
+      "highlights": [
+        "省了钱",
+        "便宜多少"
+      ],
+      "detail": "火箭公司的成本 ≠ 客户的账单",
+      "from": 1534,
+      "frames": 99,
+      "kind": "evidence"
+    },
+    {
+      "id": "L18",
+      "text": "得等他拿到报价单才知道。",
+      "headline": "最后看客户报价",
+      "highlights": [
+        "报价单"
+      ],
+      "detail": "下一次复飞，下一张订单",
+      "from": 1633,
+      "frames": 61,
+      "kind": "evidence"
+    }
+  ]
+}
