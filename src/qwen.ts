@@ -198,7 +198,8 @@ function invoke(dir: string, script: unknown) {
   const result = spawnSync(python, [worker, task], {
     encoding: 'utf8',
     timeout: 3600000,
-    stdio: ['ignore', 'inherit', 'pipe'],
+    // Keep the CLI's JSON result separate from the worker's per-phrase progress.
+    stdio: ['ignore', 2, 'pipe'],
   });
   fs.unlinkSync(task);
   if (result.status !== 0)

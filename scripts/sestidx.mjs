@@ -158,7 +158,11 @@ async function configure() {
     }
   } else throw Error('在终端运行 profile 或用 profile --file 配置.json');
   const config = parseProfile(data);
-  if (config.personalVoice) (await import('../src/voices.ts')).reference(config.personalVoice);
+  if (config.personalVoice) {
+    const { reference } = await import('../src/voices.ts');
+    for (const id of new Set([config.personalVoice, ...Object.values(config.emotionVoices ?? {})]))
+      reference(id);
+  }
   fs.mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
   log({ created: true, media: config.media });

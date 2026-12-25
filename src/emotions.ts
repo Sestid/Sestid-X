@@ -1,28 +1,14 @@
-import { z } from 'zod';
 import type { Line } from './audio.ts';
-import { isCloneId } from './voices.ts';
 import { signoffId } from './signoff.ts';
+import type { Emotion, EmotionVoices } from './voice-options.ts';
 
-export const emotion = z.enum([
-  'curious',
-  'surprised',
-  'natural',
-  'professional',
-  'tense',
-  'epic',
-  'thoughtful',
-  'warm',
-]);
-export type Emotion = z.infer<typeof emotion>;
-export const emotionVoices = z
-  .partialRecord(emotion, z.string().refine(isCloneId))
-  .refine((map) => Object.keys(map).length > 0, '请至少指定一种情绪');
-export type EmotionVoices = z.infer<typeof emotionVoices>;
+export { emotion, emotionVoices, type Emotion, type EmotionVoices } from './voice-options.ts';
 
 function inferTone(text: string): Emotion {
   if (/[？?][”’」』）]*$/u.test(text)) return 'curious';
   if (/危机|危险|失控|意外发生|倒计时/.test(text)) return 'tense';
   if (/里程碑|人类首次|创造历史/.test(text)) return 'epic';
+  if (/^(别担心|不用担心|不必着急|谢谢你|感谢你|希望你)/.test(text)) return 'warm';
   if (/[！!]$|没想到|竟然/.test(text)) return 'surprised';
   if (/\d|数据显示|研究发现/.test(text)) return 'professional';
   return 'natural';

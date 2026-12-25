@@ -355,8 +355,8 @@ node src/cli.ts media --job orbit-01 --assets M90 --file screenshot.png --crop 4
 
 - 默认模式使用 `"media":"standard"`。替换 `templates/remotion/public/brand/logo.png` 及 `end-9x16.mp4`、`end-16x9.mp4`。两段片尾需同帧数、30 fps、带音轨，分辨率分别为 1080 × 1920、1920 × 1080。安装器仅在目录缺失时生成默认两秒片尾。
 - `assets/sound/index.html` 可离线试听。安装时本地生成 30 段简易循环配乐、60 个动作音效、10 个环境音和 5 个提示音。可导入授权音乐。
-- 默认使用 Qwen 预设 Uncle_Fu。[试听九种音色或导入授权录音](docs/07-local-narration.md)，也可[导入音乐并调整混音](docs/08-sound.md)。
-- 使用独立素材库时先将完整品牌目录和声音库分别放进 `.local/media/brand/` 和 `.local/media/sound/`，再在个人配置中设置 `"media":"personal"`。可选的 `personalVoice` 填已登记的音色 ID。仅在明确选择本人音色时传入 `--voice personal`。
+- 安装 Qwen 后默认使用预设 Uncle_Fu。也可以[试听九种音色或导入授权录音](docs/07-local-narration.md)、[设置本机默认旁白和分段情绪](docs/agent-skill.md#可选的多情绪克隆)，或[导入音乐并调整混音](docs/08-sound.md)。
+- 使用独立素材库时先将完整品牌目录和声音库分别放进 `.local/media/brand/` 和 `.local/media/sound/`，再在个人配置中设置 `"media":"personal"`。将已登记的音色 ID 填入 `personalVoice` 后，可用 `--voice personal` 选择本人声音。
 
 ## 常见问题
 

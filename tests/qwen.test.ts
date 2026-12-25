@@ -137,3 +137,28 @@ test('跨两条字幕的疑问句采用同一情绪，未映射时回主音色�
   story[1].emotion = 'warm';
   assert.throws(ids, /完整句首/);
 });
+
+test('按完整句意自动选用八种表达，显式标注优先于问句', () => {
+  const rows = [
+    ['curious', '听见了吗？'],
+    ['surprised', '没想到，灯亮了。'],
+    ['natural', '先看看控制台。'],
+    ['professional', '距离还有 50 米。'],
+    ['tense', '倒计时开始了。'],
+    ['epic', '这是新的里程碑。'],
+    ['warm', '谢谢你一直陪在这里！'],
+    ['thoughtful', '我们又学到了什么？'],
+  ];
+  const story: Line[] = rows.map(([id, text]) => ({
+    id,
+    text,
+    claimIds: [],
+    visual: '',
+  }));
+  const ids = rows.map(([id]) => id);
+  const map = Object.fromEntries(ids.map((id) => [id, id]));
+  const tones = () => voiceRuns(story, 'host', map, 'thoughtful').map((run) => run.id);
+  assert.deepEqual(tones(), ids);
+  story[0].emotion = 'tense';
+  assert.equal(tones()[0], 'tense');
+});

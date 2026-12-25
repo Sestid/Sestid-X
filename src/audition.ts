@@ -3,6 +3,7 @@ import { buildVoice } from './audio.ts';
 import { brandAssets, narrationSeconds } from './brand.ts';
 import { comparison } from './comparison.ts';
 import { productionPlan, request, validate } from './contracts.ts';
+import { resolveSignoff } from './fixed-signoff.ts';
 import { base, copyTree, exists, fingerprint, hash, join, json, mkdir, root, write } from './io.ts';
 import { speakers, direction } from './qwen.ts';
 import { locked, resume } from './workflow.ts';
@@ -34,6 +35,7 @@ export async function audition(
       : undefined;
   const p = productionPlan(req, json(join(work, 'plan.json')));
   validate(req, source, p);
+  const fixedSignoff = opts.emotions ? resolveSignoff(work, req, p) : undefined;
   const selection = batch
     ? listVoices().map((x) => cloneName(x.voice)!)
     : custom
@@ -64,6 +66,7 @@ export async function audition(
         seed,
         instruct,
         ...(emotionVoices ? [emotionVoices, p.summaryId] : []),
+        ...(fixedSignoff ? [fixedSignoff.files.map((file) => file.digest)] : []),
       ]),
     ).slice(0, 16);
     const revised = request.parse({
@@ -82,6 +85,7 @@ export async function audition(
       fixedSec: speechSec,
       emotionVoices,
       summaryId: p.summaryId,
+      fixedSignoff,
     });
     write(join(output, 'timeline.json'), timeline);
     write(join(output, 'request.json'), revised);

@@ -1,4 +1,4 @@
-import { emotion, emotionVoices } from './emotions.ts';
+import { emotion, emotionVoices, qwenSeed } from './voice-options.ts';
 import { profile } from './profile.ts';
 import { z } from 'zod';
 import { publicURL } from './ingest.ts';
@@ -43,7 +43,7 @@ export const request = z
         '不支持此 Qwen 预设',
       ),
     emotionVoices: emotionVoices.optional(),
-    qwenSeed: z.number().int().min(0).max(4294967295).optional(),
+    qwenSeed: qwenSeed.optional(),
     qwenInstruction: str.max(300).optional(),
     rate: z.number().int().min(80).max(280).default(145),
     platforms: z

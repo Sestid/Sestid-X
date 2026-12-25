@@ -3,6 +3,7 @@ import { mediaDirs, profile } from './profile.ts';
 import { signoffId, signoffSpeech, signoffText } from './signoff.ts';
 import { alignLines } from './qwen.ts';
 import type { Line } from './audio.ts';
+import type { Plan, Request } from './contracts.ts';
 
 export const signoffVideos = ['signoff-9x16.mp4', 'signoff-16x9.mp4'] as const;
 export const signoffFiles = [...signoffVideos, 'signoff.json'];
@@ -16,6 +17,23 @@ export function signoffDir(project?: string) {
     json(join(project, 'src/film.json')).timeline.at(-1)?.fixedSignoff
     ? dir
     : undefined;
+}
+
+export function resolveSignoff(
+  work: string,
+  req: Pick<Request, 'mode'>,
+  plan: Pick<Plan, 'lines' | 'summaryId'>,
+): FixedSignoff | undefined {
+  if (
+    req.mode !== 'rewrite' ||
+    !plan.summaryId ||
+    plan.lines.at(-1)?.id !== signoffId ||
+    exists(join(work, 'recordings'))
+  )
+    return undefined;
+  const project = join(work, 'project');
+  const dir = signoffDir(exists(project) ? project : undefined);
+  return dir ? loadSignoff(dir) : undefined;
 }
 
 export function loadSignoff(dir: string) {

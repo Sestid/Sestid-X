@@ -38,4 +38,4 @@ node src/cli.ts voice-restore --voice clone:host-a
 
 - `clone:all` 只用于批量试听。使用相同的朗读稿和种子，每条音色独立对齐。单独选择时使用 `clone:ID`。原任务有逐句成品录音时优先播放成品录音。
 - 执行 `npm run audition -- --job pilot --voice clone:host-a --as pilot-host` 可以保留原工程并派生一次新导出。缺模型或未授权的克隆音色会停止。
-- 新建任务默认使用本地预设 Uncle_Fu。为实现字幕对齐，按语义分组合成后用本地 ForcedAligner 计算时码，导出后请复听专有名词和句尾。
+- 安装预设模型后新建任务默认使用 Uncle_Fu，可在本机[改为个人多情绪配音](agent-skill.md#可选的多情绪克隆)。为实现字幕对齐，按语义分组合成后用本地 ForcedAligner 计算时码，导出后请复听专有名词和句尾。

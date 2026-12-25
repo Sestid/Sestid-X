@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessSync, constants, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { parseProfile, mediaPaths, resolveVoice } from '../src/profile.ts';
+import { parseProfile, mediaPaths, resolveVoice, startVoice } from '../src/profile.ts';
 import { join, json, root } from '../src/io.ts';
 import { brandAssets } from '../src/brand.ts';
 import { catalog, soundFile } from '../src/sound.ts';
@@ -46,4 +46,53 @@ test('个人素材目录与示例素材目录独立，默认任务不会隐式�
   assert.throws(() => parseProfile({ personalVoice: '../invalid' }));
   assert.throws(() => parseProfile({ personalVoice: 'all' }));
   assert.throws(() => parseProfile({ media: 'unknown' }));
+});
+
+test('本人配音只在本机选择启用，启动时写入映射，样片和单独指定的声音保持独立', () => {
+  const settings = {
+    personalVoice: 'host',
+    emotionVoices: { curious: 'question', natural: 'host' },
+    personalVoiceSeed: 12,
+  };
+  const opts = { demo: false, presetReady: true };
+  const manual = parseProfile(settings);
+  const auto = parseProfile({ ...settings, defaultVoice: 'personal' });
+  const expected = {
+    voice: 'clone:host',
+    emotionVoices: settings.emotionVoices,
+    qwenSeed: 12,
+  };
+  assert.equal(startVoice({}, opts, manual).voice, 'qwen:Uncle_Fu');
+  assert.equal(startVoice({}, { ...opts, presetReady: false }, manual).voice, 'Tingting');
+  assert.deepEqual(startVoice({}, opts, auto), expected);
+  assert.deepEqual(startVoice({}, { ...opts, voice: 'personal' }, manual), expected);
+  assert.equal(startVoice({}, { ...opts, demo: true }, auto).voice, 'Tingting');
+  for (const voice of ['Dylan', 'clone:guest', 'clone:host']) {
+    const single = { voice, qwenSeed: undefined, emotionVoices: undefined };
+    assert.deepEqual(startVoice({ voice }, opts, auto), single);
+    assert.deepEqual(
+      startVoice(
+        { voice: 'personal', emotionVoices: settings.emotionVoices },
+        { ...opts, voice },
+        auto,
+      ),
+      single,
+    );
+  }
+  const custom = { emotionVoices: { tense: 'alert' }, qwenSeed: 0 };
+  assert.deepEqual(startVoice(custom, opts, auto), {
+    voice: expected.voice,
+    ...custom,
+  });
+  assert.equal(startVoice(custom, { ...opts, seed: 17 }, auto).qwenSeed, 17);
+  for (const voice of ['Dylan', 'clone:guest']) {
+    assert.equal(startVoice(custom, { ...opts, voice }, auto).emotionVoices, undefined);
+  }
+  assert.deepEqual(
+    startVoice(custom, { ...opts, voice: 'personal' }, auto).emotionVoices,
+    custom.emotionVoices,
+  );
+  assert.throws(() => parseProfile({ defaultVoice: 'personal' }));
+  assert.throws(() => parseProfile({ ...settings, personalVoiceSeed: -1 }));
+  assert.throws(() => parseProfile({ ...settings, emotionVoices: { warm: '../speaker' } }));
 });

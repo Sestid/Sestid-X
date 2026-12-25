@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { buildDashboard, refreshDashboard } from './dashboard.ts';
-import { profile, resolveVoice } from './profile.ts';
-import { loadSignoff, signoffDir } from './fixed-signoff.ts';
+import { profile, resolveVoice, startVoice } from './profile.ts';
+import { loadSignoff, signoffDir, resolveSignoff } from './fixed-signoff.ts';
+import { signoffId } from './signoff.ts';
 import { brandAssets } from './brand.ts';
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
@@ -101,6 +102,8 @@ async function run() {
       profile: {
         media: profile.media,
         personalVoiceConfigured: Boolean(profile.personalVoice),
+        defaultVoice: profile.defaultVoice ?? (qwenReady() ? 'qwen:Uncle_Fu' : 'Tingting'),
+        personalEmotions: Object.keys(profile.emotionVoices ?? {}),
         outroFrames: brandAssets().frames,
         fixedSignoffFrames: signoffDir() ? loadSignoff(signoffDir()!).frames : 0,
       },
@@ -129,9 +132,6 @@ async function run() {
       : v.request
         ? json(v.request)
         : { url: v.url, text: fileText(), mode: v.verbatim ? 'verbatim' : 'rewrite' };
-    const voice = resolveVoice(
-      v.voice ?? input.voice ?? (!demo && qwenReady() ? 'qwen:Uncle_Fu' : 'Tingting'),
-    );
     const savedHtml = typeof input.text === 'string' && isHtml(input.text) ? input.text : undefined;
     if (savedHtml !== undefined && !input.url) throw Error('导入 HTML 时请同时提供原文 url');
     const req = request.parse({
@@ -147,8 +147,12 @@ async function run() {
             }
           : input.sound,
       id: v.job || input.id || 'video-' + Date.now(),
-      voice,
-      qwenSeed: v.seed === undefined ? input.qwenSeed : Number(v.seed),
+      ...startVoice(input, {
+        demo,
+        presetReady: !demo && qwenReady(),
+        voice: v.voice,
+        seed: v.seed === undefined ? undefined : Number(v.seed),
+      }),
       qwenInstruction: v.instruct ?? input.qwenInstruction,
     });
     const custom = cloneName(req.voice);
@@ -224,14 +228,16 @@ async function run() {
     if (req.id !== id) throw Error('请求与任务名不符');
     const plan = productionPlan(req, json(join(work, 'plan.json')));
     const warnings = validate(req, json(join(work, 'source.json')), plan);
-    const segments =
-      req.emotionVoices && !exists(join(work, 'recordings'))
-        ? planSpeech('', '', plan.lines, {
-            voice: req.voice,
-            emotionVoices: req.emotionVoices,
-            summaryId: plan.summaryId,
-          }).groups.map((g) => ({ ids: g.ids, voice: 'clone:' + g.reference?.id }))
-        : undefined;
+    let segments;
+    if (req.emotionVoices && !exists(join(work, 'recordings'))) {
+      const fixed = resolveSignoff(work, req, plan);
+      segments = planSpeech('', '', fixed ? plan.lines.slice(0, -1) : plan.lines, {
+        voice: req.voice,
+        emotionVoices: req.emotionVoices,
+        summaryId: plan.summaryId,
+      }).groups.map((g) => ({ ids: g.ids, voice: 'clone:' + g.reference?.id }));
+      if (fixed) segments.push({ ids: [signoffId], voice: 'fixed-signoff' });
+    }
     return log({
       id,
       stage: 'editorial',

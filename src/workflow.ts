@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { brandAssets, narrationSeconds, withOutro } from './brand.ts';
-import { loadSignoff, signoffDir } from './fixed-signoff.ts';
-import { openingEndMs, signoffId } from './signoff.ts';
+import { resolveSignoff } from './fixed-signoff.ts';
+import { openingEndMs } from './signoff.ts';
 
 import {
   base,
@@ -419,13 +419,9 @@ export async function resume(
   const recordingDigest = recordingHash(work),
     recorded = recordingDigest !== null;
   if (recorded) checkDubbing(recordings, p.lines);
-  const lastLine = p.lines.at(-1)!;
-  const hostDir =
-    !recorded && req.mode === 'rewrite' && p.summaryId && lastLine.id === signoffId
-      ? signoffDir(snap ? project : undefined)
-      : undefined;
-  const fixedSignoff = hostDir ? loadSignoff(hostDir) : undefined;
+  const fixedSignoff = resolveSignoff(work, req, p);
   if (fixedSignoff) {
+    const lastLine = p.lines.at(-1)!;
     lastLine.headline = '品牌口播';
     lastLine.detail = '横竖屏固定镜头';
     lastLine.visual = '固定品牌口播视频，按画幅切换，口播结束后转入原声片尾';

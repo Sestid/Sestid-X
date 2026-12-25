@@ -23,7 +23,7 @@ Codex、Claude Code、Cursor 共用同一条流程。收到制作样片请求，
 2. 执行 `node src/cli.ts start --request 请求文件`。返回 needs_agent 时**在当前回合继续**。读取 projects/任务名/work/source.json 和 article.md，确认是完整正文。**链接受限或正文残缺时，先执行下方「正文与图片独立恢复」，微信文章同时执行「微信正文恢复」，不要先让用户粘贴。** 其他站点拒绝、登录或动态空壳时，尝试宿主允许的浏览器 已授权可见的正文或权威原文。核准来源后用 `node src/cli.ts supply --job 任务名 --file 正文文件` 补充确属原页面的正文，替代来源用新的正确 URL。禁止把另一文章冒充原文。没有可读正文才向用户索取。
 3. 对文章先按下方「原文图片和视频」检查候选素材。阅读 [编辑指南](references/editorial.md)、项目的 src/contracts.ts 以及 examples/plan.json 的结构。根据本次原文独立撰写 projects/任务名/work/plan.json。不要复制示例的主题、来源或事实。保留主张、冲突、草稿、提纲和至少三个不同类型的开头及取舍，选中开头必须与口播开头一致。原文引用用 S1:P1 等真实段号，外部核验材料用 extraSources，注明发布方、原网址、日期及短摘要。标清观点、限定、时间、单位。发音稿按实际读法写，展示稿保留数字。定稿逐字保留，允许按语义分段。
 4. 遵循下方「品牌、字幕和片尾」制作每个镜头。每段设稳定 id、claimIds、text、speak、headline、detail、visual 和 kind。每段尽量 10–22 字，最长 32 字，信息图用 diagram 主题。流程 process、时间线 timeline 各给 2–4 个短 labels。比较 compare 必须有同一口径的 labels、非负 values 和 unit。证据 evidence 放 1–4 个短标签，关系 network 首个标签作中心。仅天体专题可用 orbit 主题、impact、light、orbit。两套封面主句分别用换行分成两行。标题、图表、字幕的数字均必须在所引主张中找到。图表标签最长 12 字符，通用封面可用 focus 指定不超过 8 字的核心词。按平台另写三条标题、简介和话题。
-5. 执行 `node src/cli.ts resume --job 任务名`。若校验阻塞，检查并修正对应稿件、读法或素材后续跑，留存原意。只需预览时加 --preview。本机 doctor 的 qwen.ready 为 true 时，普通新任务默认 qwen:Uncle_Fu。支持 Uncle_Fu、Dylan、Serena、Vivian、Eric、Ryan、Aiden、Ono_Anna、Sohee，按用户选择写入 qwen:音色名。已有任务沿用原音色。要试听时执行 `npm run audition -- --job 任务名`，不指定 --voice 时逐个合成九种音色并生成离线对比页和连播 MP3，指定 --voice 音色名 可单独试听。对比时使用同一朗读稿、语气指令和种子，每款单独对齐。只试听时保留原工程和音色，不导出新视频。要从当前工程派生一个新版本，增加 --voice 音色名 --as 新任务名。朗读稿以语义和标点组织，不要在每次换镜时人为停顿。试听时检查错字、吞尾、呼吸和停顿。仅当用户明确选择时才调用付费方案。若实际使用 macOS 系统音色，务必说明仅供本机个人非商业试听。用户要求克隆或复用自己的声音时按下方「本地音色库」执行。仅在用户把录音作为逐句成品配音时，把每段对应 WAV 复制到 work/recordings/句子ID.wav，需全套，不能混用。若用户指定 Azure 语音，先看 README.md，dub 仅预估，必须明确获准发送台词和付费额度才能执行带 --approve-cloud 的请求。未知回执停止核对，禁止自动重试。若任务限制外发，只用已有授权的本地材料。
+5. 执行 `node src/cli.ts resume --job 任务名`。若校验阻塞，检查并修正对应稿件、读法或素材后续跑，留存原意。只需预览时加 --preview。用户未点名音色时，新建任务省略 voice，遵循 doctor 的 profile.defaultVoice。值为 personal 时使用本机个人配置，核对 qwen.baseReady 和请求中已解析的音色。未启用个人默认且 qwen.ready 为 true 时使用 qwen:Uncle_Fu。支持 Uncle_Fu、Dylan、Serena、Vivian、Eric、Ryan、Aiden、Ono_Anna、Sohee，按用户选择写入 qwen:音色名。已有任务沿用原音色。要试听时执行 `npm run audition -- --job 任务名`，不指定 --voice 时逐个合成九种音色并生成离线对比页和连播 MP3，指定 --voice 音色名 可单独试听。对比时使用同一朗读稿、语气指令和种子，每款单独对齐。只试听时保留原工程和音色，不导出新视频。要从当前工程派生一个新版本，增加 --voice 音色名 --as 新任务名。朗读稿以语义和标点组织，不要在每次换镜时人为停顿。试听时检查错字、吞尾、呼吸和停顿。仅当用户明确选择时才调用付费方案。若实际使用 macOS 系统音色，务必说明仅供本机个人非商业试听。用户要求克隆或复用自己的声音时按下方「本地音色库」执行。仅在用户把录音作为逐句成品配音时，把每段对应 WAV 复制到 work/recordings/句子ID.wav，需全套，不能混用。若用户指定 Azure 语音，先看 README.md，dub 仅预估，必须明确获准发送台词和付费额度才能执行带 --approve-cloud 的请求。未知回执停止核对，禁止自动重试。若任务限制外发，只用已有授权的本地材料。
 6. 按[交付检查](references/delivery.md)打开本次 revisions 下的 10-qa 抽帧和 07-preview 封面图，试听当前 MP4，不足处修正重导。可把人工记录写到任务目录的 review-修订号.md。通过 `node src/cli.ts studio --job 任务名` 打开当前工程，核实地址。返回实际视频、封面、发布文案、工程入口、过程索引和未验证项。
 
 ## 开场、解读与收尾
@@ -35,14 +35,14 @@ Codex、Claude Code、Cursor 共用同一条流程。收到制作样片请求，
 
 ## 分段情绪
 
-用户选择情绪旁白时，按 docs/agent-skill.md 在请求中配置 emotionVoices，分镜可标注 emotion。只用用户指定或已授权用于该角色的同一说话人参考音色，缺少对应情绪时回到本次主音色。不要仅凭相似标签混用不同说话人。交付前复听切换点、品牌收尾与人声一致性，未启用时沿用普通音色。
+新建后读取 work/request.json。若已有 emotionVoices，沿用本机映射。用户临时指定时按 docs/agent-skill.md 配置。正文以自然讲解 natural 为主，按内容在完整句首标注 emotion。悬念用 curious，反差用 surprised，数据和原理用 professional，危机用 tense，重大突破用 epic，思考总结用 thoughtful，安慰或共鸣用 warm。不为凑齐类型频繁换声。用 validate 核对分组，情绪试听加 --emotions。启用固定口播时末句应为 fixed-signoff，仅播放一次真人原声。只用用户指定或已授权用于该角色的同一说话人参考音色，缺少对应情绪时回到本次主音色。不要仅凭相似标签混用不同说话人。交付前复听切换点、品牌收尾与人声一致性，未启用时沿用普通音色。
 
 ## 本地音色库
 
 - 用 `node src/cli.ts doctor` 查看 qwen.baseReady，用 `node src/cli.ts voices` 查可用条目。录音克隆使用本机 Qwen3-TTS 1.7B Base，九种预设继续使用 CustomVoice。明确选了克隆却缺模型或资料时，先检查环境或归档，不换系统声音、预设或云服务。
 - 仅按用户明确的克隆请求处理本人或获授权的声音。用户提交多条参考录音时，逐条试听，按实际说法记录逐字稿，截取 3–30 秒单人语音，排除片头碰撞和片尾噪声，优先少混响、无音乐和旁人声的片段。用 `node src/cli.ts voice-add --stdin` 通过标准输入传入含 id、label、file、text 和可选 from、to 秒数的 JSON。保留原件，不重用旧 ID。详细格式见项目 docs/07-local-narration.md。参考音频、转写和配置只留本机私有目录，不放进成片工程、技能、源码包或云服务。
 - 使用 `npm run audition -- --job 任务名 --voice clone:ID` 单独试听。用户要对比库中全部音色时用 `--voice clone:all`，没有新策划稿可用已生成的 pilot 任务。用不同于录音的同一段文案、同一种子试听，检查音色、错读、断句、环境噪声和每份独立字幕。返回对比页及单独 WAV。只要试听时不派生视频。Base 从参考录音学习语气，不用 --instruct。
-- 用户明确说“用我的声音”但没有点名时，若已配置 personalVoice，则在 start 或 audition 使用 `--voice personal`，解析为本机登记的音色。明确指定的音色、标签或风格优先。运行 `node src/cli.ts voices` 查看本地已登记且获授权的音色，存在不同说话人且指代不明时再确认。普通视频的默认音色保持不变。新任务传 `--voice clone:host-a` 或设置请求 voice。派生任务在单音色试听命令上加 `--as 新任务名`，重新核实台词与字幕。已有逐句录音优先，不覆盖。用户要求停用、恢复时用 voice-archive、voice-restore 加 --voice clone:ID。归档不清除历史合成物。
+- 用户明确说“用我的声音”但没有点名时，若已配置 personalVoice，则在 start 或 audition 使用 `--voice personal`，解析为本机登记的音色。明确指定的音色、标签或风格优先。运行 `node src/cli.ts voices` 查看本地已登记且获授权的音色，存在不同说话人且指代不明时再确认。指定单个预设或 clone:ID 可覆盖本机默认，单音色试听用 --voice personal 时只听主音色。新任务传 `--voice clone:host-a` 或设置请求 voice。派生任务在单音色试听命令上加 `--as 新任务名`，重新核实台词与字幕。已有逐句录音优先，不覆盖。用户要求停用、恢复时用 voice-archive、voice-restore 加 --voice clone:ID。归档不清除历史合成物。
 
 ## 配乐与音效
 

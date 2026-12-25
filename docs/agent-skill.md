@@ -68,7 +68,7 @@ node scripts/sestidx.mjs inspect --job orbit-demo
 
 ## 可选的多情绪克隆
 
-只将同一个人已授权的多种录音用于一条旁白。先按配音指南登记，使用 voices 检查 ID。把下面两个字段合入新任务请求，示例 ID 需替换为本地 ID。默认不启用。
+只将同一个人已授权的多种录音用于一条旁白。先按配音指南登记，使用 voices 检查 ID。单次使用时，把下面两个字段合入新任务请求，示例 ID 需替换为本地 ID。
 
 ```json
 {
@@ -82,4 +82,8 @@ node scripts/sestidx.mjs inspect --job orbit-demo
 }
 ```
 
-分镜可选 emotion 值为 curious、surprised、natural、professional、tense、epic、thoughtful、warm。程序依据问句、关键词、数字、总结句和品牌收尾选择，显式标注优先。只在完整语句间切换。没有映射的情绪沿用主音色，已指定但不存在的 ID 会报错。录音自带的情绪决定实际效果。使用 `validate --job ID` 查看分组，`npm run audition -- --job ID --emotions` 试听并检查音量、音色一致性和停顿。常规单音色试听忽略映射。逐句成品录音仍优先。移除 emotionVoices 后 resume 可回到单音色合成。
+长期使用时，在 `.local/profile.json` 保留现有品牌配置，增加 `"personalVoice":"host"`、`"defaultVoice":"personal"` 和上面的 `emotionVoices` 对象。可用 `personalVoiceSeed` 固定本机个人配音的随机种子。省略音色或指定 `--voice personal` 新建时，程序将具体主音色、映射和种子写进任务。任务自己的映射会完整替代本机映射。临时改用单音色可传 `--voice Dylan` 或 `--voice clone:host`。样片和已有任务保留原来的选择。
+
+分镜可选 emotion 值为 curious、surprised、natural、professional、tense、epic、thoughtful、warm。程序依据问句、关键词、数字、总结句和品牌收尾选择，显式标注优先。只在完整语句间切换。没有映射的情绪沿用主音色，已指定但不存在的 ID 会报错。录音自带的情绪决定实际效果。
+
+使用 `validate --job ID` 查看分组，`npm run audition -- --job ID --emotions` 试听并检查音量、音色一致性和停顿。启用固定品牌口播时，新建带总结的改写任务末段显示 `fixed-signoff`，试听和成片都沿用片中原声。常规单音色试听只听所选音色。成片优先使用完整逐句录音。移除任务请求的 emotionVoices 后 resume 可回到单音色合成。
