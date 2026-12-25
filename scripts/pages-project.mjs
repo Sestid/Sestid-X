@@ -88,12 +88,29 @@ function extract(folder, source, ref, shot) {
   return { id, kind: ref.kind, width, height, frames, poster: video };
 }
 
-export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, footage }) {
+export function pagesProject({
+  id,
+  title,
+  accent,
+  plan,
+  ids,
+  out,
+  library,
+  tmp,
+  footage,
+  managed,
+}) {
   const asset = (name) => publicFile('examples/showcase/' + name);
-  const local = (name) => asset(id + '/' + name);
+  const local = (name) => (managed ? managed.file(name) : asset(id + '/' + name));
   const original = plan ? null : json(local('project.json'));
   const spec = plan ? json(join(root, 'examples/pages.json'))[id] : null;
-  const speaker = original ? (id === 'starship' ? 'Dylan' : '作者配音') : spec.speaker;
+  const speaker = managed
+    ? managed.voice
+    : original
+      ? id === 'starship'
+        ? 'Dylan'
+        : '作者配音'
+      : spec.speaker;
   const captions = original?.captions ?? spec.captions;
   const body = original?.body ?? spec.totalFrames;
   const base = original ?? json(join(root, 'examples/' + plan + '.json'));
@@ -113,19 +130,21 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
     });
   // Keep the editorial plans as the source of truth for existing platform copy.
   const supplement = json(join(root, 'examples/pages-posts.json'))[id];
-  const posts = Object.keys(platforms).map((platform) => {
-    const row = base.posts?.find((p) => p.platform === platform) ?? supplement?.[platform];
-    if (!row) throw Error('缺少发布文案 ' + id + ' / ' + platform);
-    const post = displayPost({ ...row, platform, chapters: chaptersFor(platform, shots) });
-    if (
-      post.titles.length !== 3 ||
-      new Set(post.titles).size !== 3 ||
-      !post.caption.trim() ||
-      !post.tags.length
-    )
-      throw Error('发布文案不完整 ' + id + ' / ' + platform);
-    return post;
-  });
+  const posts = (managed ? base.posts.map((p) => p.platform) : Object.keys(platforms)).map(
+    (platform) => {
+      const row = base.posts?.find((p) => p.platform === platform) ?? supplement?.[platform];
+      if (!row) throw Error('缺少发布文案 ' + id + ' / ' + platform);
+      const post = displayPost({ ...row, platform, chapters: chaptersFor(platform, shots) });
+      if (
+        post.titles.length !== 3 ||
+        new Set(post.titles).size !== 3 ||
+        !post.caption.trim() ||
+        !post.tags.length
+      )
+        throw Error('发布文案不完整 ' + id + ' / ' + platform);
+      return post;
+    },
+  );
   const design = {
     title,
     kicker: base.kicker ?? 'STUDIO   /   ' + title,
@@ -135,17 +154,19 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
     coverB: base.coverB ?? title,
     focus: base.focus ?? shots[0].highlights[0],
   };
-  const version = original ? 'original-v1' : 'studio-v2';
+  const version = managed ? managed.version : original ? 'original-v1' : 'studio-v2';
   const mediaBase = 'studio/' + (original ? version + '/' : '') + id + '/',
     dir = mkdir(join(out, mediaBase));
   mkdir(join(dir, 'article'));
   mkdir(join(dir, 'sound'));
   for (const file of ['logo.png', 'end-16x9.mp4', 'end-9x16.mp4']) {
-    const src = !original
-      ? join(tmp, 'brand', file)
-      : id === 'starship' && file === 'end-16x9.mp4'
-        ? local(file)
-        : asset('brand/' + file);
+    const src = managed
+      ? local(file)
+      : !original
+        ? join(tmp, 'brand', file)
+        : id === 'starship' && file === 'end-16x9.mp4'
+          ? local(file)
+          : asset('brand/' + file);
     fs.copyFileSync(src, join(mkdir(join(dir, 'brand')), file));
   }
   const media = original
@@ -169,7 +190,7 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
     : spec.media.map((ref) => extract(dir, footage.get(ref.source), ref, shots[ref.index]));
 
   // Keep optional demo tracks available. Never synthesize over an existing mix.
-  const mixed = original && original.cues.length > 0;
+  const mixed = !!original && Object.keys(original.trackNames).length > 0;
   const sound = mixed
     ? original
     : planSound(
@@ -193,7 +214,11 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
   for (const track of tracks) {
     const file = track + '.mp3';
     fs.copyFileSync(
-      original?.trackNames[track] ? asset(file) : join(tmp, 'sound', file),
+      Object.hasOwn(original?.trackNames ?? {}, track)
+        ? managed
+          ? local(file)
+          : asset(file)
+        : join(tmp, 'sound', file),
       join(dir, 'sound', file),
     );
   }
@@ -227,7 +252,7 @@ export function pagesProject({ id, title, accent, plan, ids, out, library, tmp, 
   const model = {
     id,
     version,
-    illustration: original ? id : undefined,
+    illustration: managed ? original.illustration : original ? id : undefined,
     mediaBase,
     speaker,
     sources: original

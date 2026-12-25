@@ -1,7 +1,8 @@
 // The public site has its own inputs. Never import the local dashboard scanner or profile.
 import fs from 'node:fs';
 import { audioLevels } from '../src/levels.ts';
-import { probe } from '../src/io.ts';
+import { managedPaths, safeText } from './check-public.mjs';
+import { probe, hash, json } from '../src/io.ts';
 import { documents } from '../src/pages-project.ts';
 import { studioTemplate, copyCovers } from './pages-studio.mjs';
 import { createHash } from 'node:crypto';
@@ -20,7 +21,50 @@ const examples = [
   ['starship', '星舰双回收，能省多少钱？', 'Dylan', 1846, '#ffaa57'],
 ];
 
-export async function buildPages(parent) {
+function published(data, folder) {
+  const approved = managedPaths(data);
+  const result = new Map();
+  for (const [id, entry] of Object.entries(data.entries)) {
+    const file = (name) => {
+      const rel = 'examples/published/' + id + '/' + name;
+      const path = join(folder, rel);
+      if (!approved.has(rel) || fs.realpathSync(path) !== path || !fs.lstatSync(path).isFile())
+        throw Error('未收录的发布文件');
+      const bytes = fs.readFileSync(path);
+      if (hash(bytes) !== approved.get(rel) || (name.endsWith('.json') && !safeText(bytes)))
+        throw Error('发布文件摘要不符 ' + rel);
+      return path;
+    };
+    const project = json(file('project.json'));
+    const version = 'release-' + hash(JSON.stringify(entry)).slice(0, 16);
+    if (
+      !project.formats.length ||
+      !project.formats.every((k) => ['portrait', 'landscape'].includes(k))
+    )
+      throw Error('发布画幅无效');
+    if (
+      !project.covers.length ||
+      !project.covers.every((k) => /^(9x16|16x9|3x4)-[AB]\.jpg$/.test(k))
+    )
+      throw Error('发布封面无效');
+    const voice = id === 'starship' ? 'Dylan' : '作者配音';
+    result.set(id, {
+      file,
+      version,
+      voice,
+      project,
+      row: [id, entry.title, voice, project.frames, project.props.Portrait.accent],
+    });
+  }
+  return result;
+}
+export async function buildPages(
+  parent,
+  { folder = root, data = json(join(folder, 'examples/publications.json')) } = {},
+) {
+  const releases = published(data, folder);
+  const rows = examples.filter(([id]) => !data.hidden.includes(id) && !releases.has(id));
+  for (const entry of releases.values()) rows.push(entry.row);
   fs.mkdirSync(parent, { recursive: true });
   const out = fs.mkdtempSync(join(parent, 'site-'));
   function media(file) {
@@ -39,15 +83,31 @@ export async function buildPages(parent) {
     const catalog = [],
       items = [],
       models = [];
-    for (const [id, title, voice, frames, accent] of examples) {
+    for (const [id, title, voice, frames, accent] of rows) {
+      const managed = releases.get(id);
       const plan = id === 'orbit' ? 'pilot' : id === 'frames' ? 'frames-plan' : '';
       const stem = plan ? id : 'showcase/' + id;
-      const thumb = media(stem + '-still.webp');
-      const ids = id === 'orbit' ? ['Landscape', 'Portrait'] : plan ? ['Landscape'] : ['Portrait'];
+      const directory = managed ? 'studio/' + managed.version + '/' + id + '/' : '';
+      if (managed) fs.mkdirSync(join(out, directory), { recursive: true });
+      const thumb = managed
+        ? directory +
+          'covers/' +
+          (managed.project.covers.find((f) => f.startsWith('16x9')) || managed.project.covers[0])
+        : media(stem + '-still.webp');
+      const ids = managed
+        ? managed.project.formats.map((k) => (k === 'portrait' ? 'Portrait' : 'Landscape'))
+        : id === 'orbit'
+          ? ['Landscape', 'Portrait']
+          : plan
+            ? ['Landscape']
+            : ['Portrait'];
       const videos = ids.map((k) => {
         const wide = k === 'Landscape';
         const [width, height] = wide ? [1920, 1080] : plan ? [1080, 1920] : [720, 1280];
-        const url = media(stem + (plan ? (wide ? '-wide' : '-tall') : '') + '.mp4');
+        const url = managed
+          ? directory + k.toLowerCase() + '.mp4'
+          : media(stem + (plan ? (wide ? '-wide' : '-tall') : '') + '.mp4');
+        if (managed) fs.copyFileSync(managed.file(k.toLowerCase() + '.mp4'), join(out, url));
         if (!footage.has(id)) footage.set(id, join(out, url));
         return {
           name: wide ? '横屏 16:9' : '竖屏 9:16',
@@ -68,6 +128,7 @@ export async function buildPages(parent) {
         library,
         tmp,
         footage,
+        managed,
       });
       const docs = documents(model, model.props, posts).map(({ name, text, label }) => {
         const url = model.mediaBase + name;
@@ -115,7 +176,11 @@ export async function buildPages(parent) {
         script,
         videos,
         pictures: model.ids
-          .filter((id) => id.startsWith('Cover-'))
+          .filter(
+            (id) =>
+              id.startsWith('Cover-') &&
+              (!managed || managed.project.covers.includes(id.slice(6) + '.jpg')),
+          )
           .map((id) => ({
             name: id.slice(6).replace('x', ':').replace('-', ' · '),
             url: model.mediaBase + 'covers/' + id.slice(6) + '.jpg',
@@ -147,7 +212,7 @@ export async function buildPages(parent) {
     }
     const source = studioTemplate();
     fs.writeFileSync(join(out, 'studio/template.json'), JSON.stringify(source));
-    copyCovers(out, models);
+    copyCovers(out, models, releases);
     const template = join(tmp, 'src');
     fs.mkdirSync(template);
     for (const [name, content] of Object.entries(source))

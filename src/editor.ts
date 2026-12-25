@@ -1,3 +1,4 @@
+import { publicationController } from './editor-publish.ts';
 import { bundleEditor } from './editor-bundle.ts';
 import { createServer, type ServerResponse, type IncomingMessage } from 'node:http';
 import { execFile, fork } from 'node:child_process';
@@ -143,6 +144,7 @@ export function libraryFiles(projects: LibraryProject[]) {
 }
 
 export function editorServer() {
+  const publication = publicationController();
   const tasks = new Map<string, Running>();
   let allowed = new Set<string>();
   function library() {
@@ -196,6 +198,11 @@ export function editorServer() {
         )
           return send({ error: '无效来源' }, 403);
         const data = await body(req);
+        if (route === 'publication' && !id && !extra.length) {
+          const { items } = library();
+          publication.start(data, items);
+          return send(publication.status(items), 202);
+        }
         if (route === 'folder' && !extra.length && id && decodeURIComponent(id) === data?.id) {
           const dir = projectsRoot();
           if (!scanProjects(dir).some((p) => p.id === data.id)) throw Error('未找到项目目录');
@@ -249,6 +256,8 @@ export function editorServer() {
         }
       }
       if (!['GET', 'HEAD'].includes(req.method || '')) return send({ error: '无效操作' }, 405);
+      if (route === 'publication' && !id && !extra.length)
+        return send(publication.status(library().items));
       if (route === 'health') return send({ app: 'sestidx-editor' });
       if (route === 'brand.png')
         return streamMedia(req, res, regularPath(mediaDirs.brand, 'logo.png'));

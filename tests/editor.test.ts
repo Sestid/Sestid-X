@@ -89,6 +89,14 @@ test('编辑器仅接受同源写入，GET 和跨站请求无法触发保存、�
     body: '{}',
   });
   assert.equal(missingConfirmation.status, 400);
+  for (const originHeader of ['https://example.com', origin]) {
+    const r = await fetch(origin + '/publication', {
+      method: 'POST',
+      headers: { Origin: originHeader, 'Content-Type': 'application/json', 'X-Sestidx': 'editor' },
+      body: JSON.stringify({ confirm: true, action: 'remove', id: 'bridge', token: 'invalid' }),
+    });
+    assert.equal(r.status, originHeader === origin ? 400 : 403);
+  }
   assert.equal((await fetch(origin + '/asset/demo/manifest.json')).status, 404);
   for (const url of ['/save/demo', '/export/demo', '/trash/demo', '/folder/demo']) {
     assert.equal((await fetch(origin + url)).status, 404);

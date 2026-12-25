@@ -23,7 +23,7 @@ if ! editor_ready; then
   echo '本机编辑器未启动。仍可查看总面板，请检查端口 3698 和安装依赖。'
   url="$PWD/projects/index.html"
 else
-  url='http://127.0.0.1:3698/?view=results'
+  url='http://127.0.0.1:3698/'
 fi
 open -a 'Google Chrome' "$url" || open "$url"
 if [[ -n "$editor_pid" ]]; then

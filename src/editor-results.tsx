@@ -44,7 +44,6 @@ const icons = {
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6',
   expand: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
   film: 'M3 5h18v14H3zM10 9l5 3-5 3z',
-  timeline: 'M3 6h8m4 0h6M3 12h3m4 0h11M3 18h13m4 0h1M11 4v4m-5 2v4m10 2v4',
 };
 export function Mark({ name }: { name: keyof typeof icons }) {
   return (

@@ -6,7 +6,7 @@ import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..');
-const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024 });
+const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 128 * 1024 * 1024 });
 const list = (...args) =>
   git(...args)
     .toString()
@@ -71,6 +71,29 @@ const demoMedia = new Map([
   ['docs/readme/showcase/starship-still.webp', 'acddb23bb641ff07ee3bcb45e137e83c848c7d0def9ba9c05bdb07f1ee37a8ec'],
   ['docs/readme/showcase/starship.mp4', '35827421b478e221836c91a4fc4fa3d321774a37b56867d54ba4abb8046f2661'],
 ]);
+// Only data and media in a confirmed project manifest can enter a managed release.
+const publications = join(root, 'examples/publications.json');
+export function managedPaths(data) {
+  const paths = new Map();
+  for (const [id, entry] of Object.entries(data.entries)) {
+    if (!/^(?:bridge|skills|biosphere|starship|video-[a-f0-9]{16})$/.test(id))
+      throw Error('无效的发布编号');
+    for (const [name, sha] of Object.entries(entry.hashes)) {
+      if (
+        !/^(?:project\.json|(?:voice|effects)\.flac|[a-z]+-\d+\.mp3|logo\.png|(?:end-(?:16x9|9x16)|portrait|landscape)\.mp4|M\d+\.(?:mp4|jpg)|(?:9x16|3x4|16x9)-[AB]\.jpg)$/.test(
+          name,
+        ) ||
+        !/^[a-f0-9]{64}$/.test(sha)
+      )
+        throw Error('发布文件清单无效');
+      paths.set('examples/published/' + id + '/' + name, sha);
+    }
+  }
+  return paths;
+}
+if (existsSync(publications))
+  for (const [path, sha] of managedPaths(JSON.parse(readFileSync(publications, 'utf8'))))
+    demoMedia.set(path, sha);
 const include = [
   /^src\/[\w/-]+\.tsx?$/,
   /^tests\/[\w/-]+\.test\.(?:ts|mjs)$/,

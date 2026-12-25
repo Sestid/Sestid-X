@@ -127,7 +127,7 @@ function state(id: string, data: Record<string, unknown>) {
   write(file, m);
   return m;
 }
-function acquireLock(path: string) {
+export function acquireLock(path: string) {
   if (fs.lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink()) throw Error('任务锁异常');
   if (exists(path)) {
     const pid = Number(read(path));

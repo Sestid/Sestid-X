@@ -16,7 +16,7 @@ import { lanesFor } from '../src/editor-tracks.ts';
 test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间轴覆盖整条视频', async (t) => {
   const parent = fs.mkdtempSync(join(tmpdir(), 'sestidx-pages-'));
   t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
-  const site = await buildPages(parent);
+  const site = await buildPages(parent, { data: { entries: {}, hidden: [] } });
   const html = fs.readFileSync(join(site, 'index.html'), 'utf8');
   assert.doesNotMatch(
     html,
@@ -402,4 +402,53 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
         .join('\n\n'),
     );
   }
+});
+
+test('Pages 按托管清单更新原链接、撤下项目并校验素材摘要', async (t) => {
+  const parent = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), 'sx-managed-')));
+  t.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  const { describe, change } = await import('../src/publication.ts');
+  const { managedPaths } = await import('../scripts/check-public.mjs');
+  const dir = join(parent, 'examples/published/bridge');
+  fs.mkdirSync(dir, { recursive: true });
+  const source = 'examples/showcase';
+  for (const file of ['voice.flac', 'effects.flac', 'M90.jpg', 'M91.jpg', 'M92.mp4'])
+    fs.copyFileSync(join(source, 'bridge', file), join(dir, file));
+  for (const file of ['end-9x16.mp4', 'end-16x9.mp4', 'logo.png'])
+    fs.copyFileSync(join(source, 'brand', file), join(dir, file));
+  fs.copyFileSync(join(source, 'mystery-04.mp3'), join(dir, 'mystery-04.mp3'));
+  fs.copyFileSync(join(source, 'bridge/covers/9x16-A.jpg'), join(dir, '9x16-A.jpg'));
+  fs.copyFileSync('docs/readme/showcase/bridge.mp4', join(dir, 'portrait.mp4'));
+  const data = JSON.parse(fs.readFileSync(join(source, 'bridge/project.json'), 'utf8'));
+  Object.assign(data, {
+    formats: ['portrait'],
+    covers: ['9x16-A.jpg'],
+    illustration: 'bridge',
+    posts: [
+      { platform: 'douyin', titles: ['一', '二', '三'], tags: ['科普'], caption: '新版文案' },
+    ],
+  });
+  fs.writeFileSync(join(dir, 'project.json'), JSON.stringify(data));
+  const first = change({ entries: {}, hidden: [] }, 'bridge', describe(dir, '新版桥'));
+  const options = { folder: parent, data: change(first, 'skills') };
+  fs.writeFileSync(join(dir, 'private.txt'), 'must not be copied');
+  const site = await buildPages(parent, options);
+  const html = fs.readFileSync(join(site, 'index.html'), 'utf8');
+  const parsed = new JSDOM(html);
+  const { catalog, models } = JSON.parse(parsed.window.document.getElementById('data').textContent);
+  parsed.window.close();
+  assert.equal(catalog.filter((p) => p.id === 'bridge').length, 1);
+  assert(!catalog.some((p) => p.id === 'skills'));
+  assert(!fs.existsSync(join(site, 'media/showcase/skills.mp4')));
+  const bridge = catalog.find((p) => p.id === 'bridge');
+  assert.equal(bridge.title, '新版桥');
+  const model = models.find((m) => m.id === 'bridge');
+  assert.match(model.version, /^release-/);
+  assert.equal(bridge.versions[0].posts[0].caption, '新版文案');
+  assert.equal(bridge.versions[0].pictures.length, 1);
+  for (const media of studioMedia(model)) assert(fs.existsSync(join(site, model.mediaBase, media)));
+  assert(!fs.readdirSync(site, { recursive: true }).some((path) => path.endsWith('private.txt')));
+  assert.throws(() => managedPaths({ entries: { bridge: describe(dir, '违规') } }), /清单无效/);
+  fs.appendFileSync(join(dir, 'project.json'), ' ');
+  await assert.rejects(buildPages(parent, options), /摘要不符/);
 });

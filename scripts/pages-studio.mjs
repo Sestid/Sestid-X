@@ -43,15 +43,25 @@ function DefaultArt({`,
 }
 
 // Downloadable originals remain independent of edits to the live cover compositions.
-export function copyCovers(out, models) {
+export function copyCovers(out, models, releases) {
   for (const m of models) {
     const folder = mkdir(join(out, m.mediaBase, 'covers'));
+    const managed = releases.get(m.id);
     const paths = m.ids
-      .filter((id) => id.startsWith('Cover-'))
+      .filter(
+        (id) =>
+          id.startsWith('Cover-') &&
+          (!managed || managed.project.covers.includes(id.slice(6) + '.jpg')),
+      )
       .map((id) => {
         const name = id.slice(6) + '.jpg';
         const output = join(folder, name);
-        fs.copyFileSync(publicFile('examples/showcase/' + m.id + '/covers/' + name), output);
+        fs.copyFileSync(
+          managed
+            ? managed.file(name)
+            : publicFile('examples/showcase/' + m.id + '/covers/' + name),
+          output,
+        );
         return output;
       });
     const filters = paths.map(
@@ -63,7 +73,17 @@ export function copyCovers(out, models) {
         ']',
     );
     filters.push(
-      '[v0][v1][v2][v3][v4][v5]xstack=inputs=6:layout=0_0|320_0|640_0|0_360|320_360|640_360[grid]',
+      paths.map((_, i) => '[v' + i + ']').join('') +
+        (paths.length === 1
+          ? 'null'
+          : 'xstack=inputs=' +
+            paths.length +
+            ':layout=' +
+            ['0_0', '320_0', '640_0', '0_360', '320_360', '640_360']
+              .slice(0, paths.length)
+              .join('|') +
+            ':fill=black') +
+        '[grid]',
     );
     ff([
       ...paths.flatMap((file) => ['-i', file]),

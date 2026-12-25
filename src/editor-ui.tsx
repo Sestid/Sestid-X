@@ -1,3 +1,4 @@
+import { PublishDialog } from './publish-dialog.tsx';
 import { loadHistory, remember, forget, versionProps } from './pages-library.ts';
 import { Timeline } from './editor-timeline.tsx';
 import { Results, ProjectInfo, Mark, loadCatalog } from './editor-results.tsx';
@@ -521,23 +522,10 @@ function Editor() {
           )}
           SESTID <em>X</em>
         </div>
-        {online ? (
-          reviewing && (
-            <button className="resultBtn outline" onClick={() => view(false)}>
-              ← 返回编辑器
-            </button>
-          )
-        ) : (
-          <div className="modeSwitch group">
-            <button aria-pressed={!reviewing} onClick={() => view(false)}>
-              <Mark name="timeline" />
-              剪辑
-            </button>
-            <button aria-pressed={reviewing} onClick={() => view(true)}>
-              <Mark name="film" />
-              成片与发布
-            </button>
-          </div>
+        {reviewing && (
+          <button className="resultBtn outline" onClick={() => view(false)}>
+            ← 返回编辑器
+          </button>
         )}
         {!reviewing && (
           <ProjectPicker
@@ -629,6 +617,14 @@ function Editor() {
             )}
           </>
         ) : null}
+        {!online && (
+          <PublishDialog
+            current={id}
+            disabled={busy}
+            dirty={dirty}
+            pause={() => player.current?.pause()}
+          />
+        )}
         {(!online || !reviewing || task.busy) && (
           <div className="exportSlot" hidden={reviewing && !task.busy}>
             <ExportPanel
@@ -822,13 +818,9 @@ function Editor() {
         >
           <h2>
             {info ? '发布资料' : '属性调整'}
-            {online ? (
-              <button className="versionsLink" onClick={() => view(true)} disabled={busy}>
-                <Mark name="film" /> 原片与版本
-              </button>
-            ) : (
-              <small>{info ? revision?.key : label(target)}</small>
-            )}
+            <button className="versionsLink" onClick={() => view(true)} disabled={busy}>
+              <Mark name="film" /> 原片与版本
+            </button>
             {project && (
               <button
                 className="inspectorSwitch"
