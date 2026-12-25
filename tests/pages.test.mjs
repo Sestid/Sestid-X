@@ -429,6 +429,13 @@ test('Pages 按托管清单更新原链接、撤下项目并校验素材摘要',
     ],
   });
   fs.writeFileSync(join(dir, 'project.json'), JSON.stringify(data));
+  const { studioTemplate } = await import('../scripts/pages-studio.mjs');
+  const { scenesCode } = await import('../src/film-defaults.ts');
+  const { collectAnimation } = await import('../src/animation.ts');
+  const template = studioTemplate();
+  template['src/Scenes.tsx'] = scenesCode(data.shots);
+  const animation = collectAnimation((name) => template['src/' + name]);
+  fs.writeFileSync(join(dir, 'animation.json'), JSON.stringify(animation));
   const first = change({ entries: {}, hidden: [] }, 'bridge', describe(dir, '新版桥'));
   const options = { folder: parent, data: change(first, 'skills') };
   fs.writeFileSync(join(dir, 'private.txt'), 'must not be copied');
@@ -444,11 +451,19 @@ test('Pages 按托管清单更新原链接、撤下项目并校验素材摘要',
   assert.equal(bridge.title, '新版桥');
   const model = models.find((m) => m.id === 'bridge');
   assert.match(model.version, /^release-/);
+  assert.equal(model.animation, true);
+  const custom = JSON.parse(fs.readFileSync(join(site, model.mediaBase, 'template.json'), 'utf8'));
+  const studio = { ...custom, ...studioSource(model, model.props) };
+  for (const [file, code] of Object.entries(animation)) assert.equal(studio['src/' + file], code);
+  assert.equal(studio['src/Scenes.tsx'], scenesCode(data.shots));
   assert.equal(bridge.versions[0].posts[0].caption, '新版文案');
   assert.equal(bridge.versions[0].pictures.length, 1);
   for (const media of studioMedia(model)) assert(fs.existsSync(join(site, model.mediaBase, media)));
   assert(!fs.readdirSync(site, { recursive: true }).some((path) => path.endsWith('private.txt')));
   assert.throws(() => managedPaths({ entries: { bridge: describe(dir, '违规') } }), /清单无效/);
+  fs.appendFileSync(join(dir, 'animation.json'), ' ');
+  await assert.rejects(buildPages(parent, options), /摘要不符/);
+  fs.writeFileSync(join(dir, 'animation.json'), JSON.stringify(animation));
   fs.appendFileSync(join(dir, 'project.json'), ' ');
   await assert.rejects(buildPages(parent, options), /摘要不符/);
 });

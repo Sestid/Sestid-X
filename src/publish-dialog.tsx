@@ -140,7 +140,7 @@ export function PublishDialog({
                   ))}
                 </details>
                 <p>
-                  访客可单独下载成片、旁白、配乐、音效、品牌、画面和精简工程。已排除参考录音、音色库、原文、个人配置和历史版本。
+                  访客可单独下载动画源码、成片、旁白、配乐、音效、品牌、画面和精简工程。已排除参考录音、音色库、原文、个人配置和历史版本。
                 </p>
                 {preview.warning && <p className="problem">{preview.warning}</p>}
               </>
@@ -158,7 +158,7 @@ export function PublishDialog({
                 onChange={(e) => accept(e.target.checked)}
               />
               {preview.names.length
-                ? '我已核对内容，有权公开以上文件并部署到 Pages'
+                ? '我已核对动画代码和素材，确认可公开并部署到 Pages'
                 : '确认执行此操作并部署到 Pages'}
             </label>
             <div className="publishActions">

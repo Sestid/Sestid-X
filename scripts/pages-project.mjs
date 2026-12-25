@@ -252,7 +252,8 @@ export function pagesProject({
   const model = {
     id,
     version,
-    illustration: managed ? original.illustration : original ? id : undefined,
+    animation: managed ? true : undefined,
+    illustration: !managed && original ? id : undefined,
     mediaBase,
     speaker,
     sources: original

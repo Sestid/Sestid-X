@@ -2,11 +2,12 @@
 import fs from 'node:fs';
 import { audioLevels } from '../src/levels.ts';
 import { managedPaths, safeText } from './check-public.mjs';
-import { probe, hash, json } from '../src/io.ts';
-import { documents } from '../src/pages-project.ts';
+import { probe, hash, json, exec } from '../src/io.ts';
+import { documents, studioSource } from '../src/pages-project.ts';
 import { studioTemplate, copyCovers } from './pages-studio.mjs';
 import { createHash } from 'node:crypto';
-import { resolve, join } from 'node:path';
+import { validateAnimation } from '../src/animation.ts';
+import { resolve, join, dirname } from 'node:path';
 import { bundleEditor } from '../src/editor-bundle.ts';
 import { publicFile, pagesProject, seedStudio } from './pages-project.mjs';
 
@@ -36,6 +37,7 @@ function published(data, folder) {
       return path;
     };
     const project = json(file('project.json'));
+    const animation = validateAnimation(json(file('animation.json')));
     const version = 'release-' + hash(JSON.stringify(entry)).slice(0, 16);
     if (
       !project.formats.length ||
@@ -53,6 +55,7 @@ function published(data, folder) {
       version,
       voice,
       project,
+      animation,
       row: [id, entry.title, voice, project.frames, project.props.Portrait.accent],
     });
   }
@@ -217,13 +220,66 @@ export async function buildPages(
     fs.mkdirSync(template);
     for (const [name, content] of Object.entries(source))
       if (name.startsWith('src/')) fs.writeFileSync(join(tmp, name), content);
-    const result = await bundleEditor(join(template, 'Film.tsx'), {
+    // Select one frozen composition at startup. Other projects do not initialize its modules.
+    const cases = [];
+    for (const model of models.filter((m) => m.animation)) {
+      const { animation } = releases.get(model.id);
+      const zip = Object.fromEntries(
+        Object.entries(source).filter(([key]) => !key.startsWith('src/') || key === 'src/index.ts'),
+      );
+      for (const [name, code] of Object.entries(animation)) {
+        const path = join(template, model.id, name);
+        fs.mkdirSync(dirname(path), { recursive: true });
+        fs.writeFileSync(path, code);
+        zip['src/' + name] = code;
+      }
+      // Type-check against public data before shipping. A missing custom field or asset
+      // must fail the build instead of silently changing the composition.
+      const dir = join(template, model.id);
+      for (const [file, content] of Object.entries(studioSource(model, model.props)))
+        fs.writeFileSync(join(dir, file.slice(4)), content);
+      const config = { ...JSON.parse(zip['tsconfig.json']), include: ['**/*.ts', '**/*.tsx'] };
+      fs.writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify(config));
+      try {
+        exec(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', dir]);
+      } catch (error) {
+        const codes = String(error.stdout || '').match(/TS\d+/g) ?? [];
+        throw Error('动画与精简工程不兼容 ' + model.id + ' ' + codes.slice(0, 4).join(', '));
+      }
+      fs.writeFileSync(join(out, model.mediaBase, 'template.json'), JSON.stringify(zip));
+      cases.push(
+        'case ' +
+          JSON.stringify(model.id) +
+          ': return require(' +
+          JSON.stringify('./' + model.id + '/Film') +
+          ');',
+      );
+    }
+    const entry = join(template, 'select.ts');
+    fs.writeFileSync(
+      entry,
+      `
+      import {example} from ${JSON.stringify(join(root, 'src/editor-online.ts'))};
+      function selected(){
+        const project=example();
+        if(!project.animation)return require('./Film');
+        switch(project.id){${cases.join('\n')}}
+        throw Error('缺少对应项目的动画，请刷新页面');
+      }
+      export const {Movie,Cover}=selected();
+    `,
+    );
+    const result = await bundleEditor(entry, {
       name: 'public-project',
       setup(b) {
-        b.onResolve({ filter: /^\.\/film\.json$/ }, () => ({
+        b.onResolve({ filter: /\/film\.json$/ }, () => ({
           path: join(root, 'src/pages-data.ts'),
         }));
-        b.onResolve({ filter: /^\.\/Scenes$/ }, () => ({ path: 'scenes', namespace: 'public' }));
+        b.onResolve({ filter: /^\.\/Scenes$/ }, (args) =>
+          args.importer === join(template, 'Film.tsx')
+            ? { path: 'scenes', namespace: 'public' }
+            : undefined,
+        );
         b.onLoad({ filter: /.*/, namespace: 'public' }, () => ({
           resolveDir: template,
           loader: 'tsx',

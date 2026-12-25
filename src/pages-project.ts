@@ -23,7 +23,7 @@ const serialize = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 export function studioSource(m: Example, props: Registry) {
   return {
     'src/Root.tsx': rootCode(props, m.frames, true),
-    'src/Scenes.tsx': scenesCode(m.shots),
+    ...(m.animation ? {} : { 'src/Scenes.tsx': scenesCode(m.shots) }),
     'src/film.json': serialize(filmData(m)),
   };
 }

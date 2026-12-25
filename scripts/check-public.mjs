@@ -71,7 +71,7 @@ const demoMedia = new Map([
   ['docs/readme/showcase/starship-still.webp', 'acddb23bb641ff07ee3bcb45e137e83c848c7d0def9ba9c05bdb07f1ee37a8ec'],
   ['docs/readme/showcase/starship.mp4', '35827421b478e221836c91a4fc4fa3d321774a37b56867d54ba4abb8046f2661'],
 ]);
-// Only data and media in a confirmed project manifest can enter a managed release.
+// Only data, checked animation snapshots and media in a confirmed project manifest can enter a managed release.
 const publications = join(root, 'examples/publications.json');
 export function managedPaths(data) {
   const paths = new Map();
@@ -80,7 +80,7 @@ export function managedPaths(data) {
       throw Error('无效的发布编号');
     for (const [name, sha] of Object.entries(entry.hashes)) {
       if (
-        !/^(?:project\.json|(?:voice|effects)\.flac|[a-z]+-\d+\.mp3|logo\.png|(?:end-(?:16x9|9x16)|portrait|landscape)\.mp4|M\d+\.(?:mp4|jpg)|(?:9x16|3x4|16x9)-[AB]\.jpg)$/.test(
+        !/^(?:(?:project|animation)\.json|(?:voice|effects)\.flac|[a-z]+-\d+\.mp3|logo\.png|(?:end-(?:16x9|9x16)|portrait|landscape)\.mp4|M\d+\.(?:mp4|jpg)|(?:9x16|3x4|16x9)-[AB]\.jpg)$/.test(
           name,
         ) ||
         !/^[a-f0-9]{64}$/.test(sha)

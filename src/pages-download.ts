@@ -12,7 +12,9 @@ async function checked(url: string) {
 
 export async function studioZip(m: Example, props: Registry, posts: Post[]) {
   const template: Record<string, string> = await (
-    await checked('studio/template.json?v=' + encodeURIComponent(m.version))
+    await checked(
+      (m.animation ? m.mediaBase : 'studio/') + 'template.json?v=' + encodeURIComponent(m.version),
+    )
   ).json();
   const files: { name: string; input: string | Blob }[] = Object.entries({
     ...template,

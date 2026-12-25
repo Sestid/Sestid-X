@@ -10,6 +10,7 @@ export type Example = Model & {
   sources: unknown[];
   speaker: string;
   illustration?: string;
+  animation?: boolean;
   mediaBase: string;
   theme: string;
   kicker: string;

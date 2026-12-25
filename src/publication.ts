@@ -1,5 +1,6 @@
+import { collectAnimation, checkText as plain } from './animation.ts';
 import fs from 'node:fs';
-import { join, root, json, hash, digest, ff, write, files, safe, base } from './io.ts';
+import { join, root, json, read, hash, digest, ff, write, files, safe, base } from './io.ts';
 import { model, regularPath, sourceVersion, type Model } from './editor-state.ts';
 import { displayPost, platforms } from './social.ts';
 import { targets } from './film-defaults.ts';
@@ -47,16 +48,6 @@ export function change(data: Registry, id: string, entry?: Entry) {
   return { hidden: [...hidden].sort(), entries };
 }
 
-function plain(value: unknown) {
-  if (typeof value !== 'string') return '';
-  if (
-    /(?:file:\/\/|\/(?:Users|home|private|var|tmp|Volumes|opt|root)\/|[A-Za-z]:[\\/]|\.local[\\/]|(?:projects|work|revisions|voices)\/|clone:|\b(?:github_pat_|gh[pousr]_|sk-)[\w-]{12,}|-----BEGIN .*PRIVATE KEY|(?:api[_-]?key|token|password|secret|authorization)\s*[:=]|https?:\/\/\S+\?\S+|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b1[3-9]\d{9}\b|\0)/i.test(
-      value,
-    )
-  )
-    throw Error('公开文案中发现疑似隐私、凭据或本地路径，请先检查标题、字幕和发布文案。');
-  return value;
-}
 const strings = (v: unknown) =>
   Array.isArray(v) ? v.filter((x) => typeof x === 'string').map(plain) : [];
 const finite = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -212,8 +203,7 @@ export function describe(folder: string, title: string): Entry {
   };
 }
 export function prepare(job: string, folder: string) {
-  const m = model(safe(job)),
-    id = publicId(job);
+  const m = model(safe(job));
   const dir = regularPath(base(job), 'revisions', safe(m.revision));
   const frozen = regularPath(dir, '06-project');
   if (sourceVersion(frozen) !== m.version)
@@ -228,6 +218,11 @@ export function prepare(job: string, folder: string) {
       throw Error('导出文件与交付记录不一致，请重新完整导出');
     return p;
   }
+  const animation = collectAnimation((name) => {
+    const path = '06-project/src/' + name;
+    if (!delivery.artifacts.some((a: { path: string }) => a.path === path)) return undefined;
+    return read(input(path));
+  });
   const film = json(input('06-project/src/film.json'));
   const project = sanitize(m, film, json(input('09-social/posts.json')));
   const pub = (name: string) => input('06-project/public/' + name);
@@ -282,35 +277,15 @@ export function prepare(job: string, folder: string) {
   for (const f of available) picture(input('08-export/covers/' + f), f);
   const title =
     plain(json(input('03-script/plan.json')).title) || String(project.props.Portrait.title);
-  const customArt: Record<string, string> = {
-    bridge: 'Bridge',
-    skills: 'Weekly',
-    biosphere: 'Biosphere',
-    starship: 'Flight',
-  };
-  const module = customArt[id];
-  const component = module && join(frozen, 'src', module + '.tsx');
-  const custom = fs
-    .readdirSync(join(frozen, 'src'))
-    .some(
-      (f) =>
-        f.endsWith('.tsx') &&
-        !['Article', 'Diagram', 'Orbit', 'Film', 'Root', 'Scenes'].includes(f.slice(0, -4)),
-    );
-  const illustration =
-    component &&
-    fs.existsSync(component) &&
-    digest(component) === digest(join(root, 'examples/showcase', module + '.tsx'))
-      ? id
-      : undefined;
-  write(output('project.json'), { ...project, illustration, formats, covers: available });
+  write(output('animation.json'), animation);
+  write(output('project.json'), { ...project, formats, covers: available });
   return {
     entry: describe(folder, title),
     revision: m.revision,
     warning: [
-      custom && !illustration
-        ? '原片保留定制动画，交互预览将使用通用图解，不上传本地组件源码。'
-        : '',
+      '动画源码将随工程公开并在访客浏览器中运行，请确认来源可信。包含 ' +
+        Object.keys(animation).join('、') +
+        '。',
       available.length < 6 ? '原版封面只展示本次导出的比例。' : '',
     ]
       .filter(Boolean)
