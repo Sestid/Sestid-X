@@ -159,7 +159,9 @@ export function pagesProject({
     dir = mkdir(join(out, mediaBase));
   mkdir(join(dir, 'article'));
   mkdir(join(dir, 'sound'));
-  for (const file of ['logo.png', 'end-16x9.mp4', 'end-9x16.mp4']) {
+  const host =
+    managed && shots.at(-1)?.fixedSignoff ? ['signoff-16x9.mp4', 'signoff-9x16.mp4'] : [];
+  for (const file of ['logo.png', 'end-16x9.mp4', 'end-9x16.mp4', ...host]) {
     const src = managed
       ? local(file)
       : !original

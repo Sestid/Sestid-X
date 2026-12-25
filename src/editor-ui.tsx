@@ -513,8 +513,8 @@ function Editor() {
     <main className={reviewing ? 'reviewing' : ''}>
       <header>
         <div className="logo">
-          {model.logo ? (
-            <img src="/brand.png" width="36" height="36" alt="" />
+          {online || model.logo ? (
+            <img src="./brand.png" width="36" height="36" alt="" />
           ) : (
             <svg width="27" height="27" viewBox="0 0 30 30" fill="#ff9959">
               <path d="M2 11 10 2h19l-5 6H12l-2 2 17 9-8 9H0l6-6h11l2-2z" />
@@ -859,8 +859,14 @@ function Editor() {
                         </time>
                       </h3>
                       <p className="script">{shot.text}</p>
-                      {text('heading_' + voice, '镜头标题')}
-                      {text('note_' + voice, '辅助文字')}
+                      {shot.fixedSignoff ? (
+                        <p>固定品牌口播随画幅切换，音量跟随旁白，播完后接原声片尾。</p>
+                      ) : (
+                        <>
+                          {text('heading_' + voice, '镜头标题')}
+                          {text('note_' + voice, '辅助文字')}
+                        </>
+                      )}
                       {text('emphasis_' + voice, '字幕重点词 · 用 | 分隔')}
                       {!('heading_' + voice in props) && (
                         <p>旧版工程仅开放全局属性，可切到「画面」调整。</p>

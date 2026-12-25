@@ -1,3 +1,4 @@
+import { signoffFiles } from './fixed-signoff.ts';
 import { mediaDirs, profile } from './profile.ts';
 import fs from 'node:fs';
 import { brandAssets, brandFiles, withOutro } from './brand.ts';
@@ -151,9 +152,12 @@ export function compose(
       fs.copyFileSync(join(media.dir, assetName(asset)), join(folder, assetName(asset)));
   }
   if (!previous) {
-    // Only the three approved assets belong in an exported project.
+    // Copy only the selected media. Local preview montages stay private.
     const target = mkdir(join(project, 'public/brand'));
-    for (const file of brandFiles) fs.copyFileSync(join(mediaDirs.brand, file), join(target, file));
+    const files = audio.timeline.at(-1)?.fixedSignoff
+      ? [...brandFiles, ...signoffFiles]
+      : brandFiles;
+    for (const file of files) fs.copyFileSync(join(mediaDirs.brand, file), join(target, file));
     const pkg = json(join(root, 'package.json'));
     pkg.scripts = {
       studio:

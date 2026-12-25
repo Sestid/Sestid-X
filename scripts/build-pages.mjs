@@ -294,6 +294,8 @@ export async function buildPages(
       },
     });
     fs.writeFileSync(join(out, 'editor.js'), result);
+    // The header keeps the approved brand even when individual projects are unpublished.
+    fs.copyFileSync(publicFile('examples/showcase/brand/logo.png'), join(out, 'brand.png'));
     const version = createHash('sha256').update(result).digest('hex').slice(0, 12);
     const html = read('templates/editor.html')
       .replace('EDITOR_ENTRY', './editor.js?v=' + version)

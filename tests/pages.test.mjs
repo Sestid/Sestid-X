@@ -260,7 +260,10 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   );
   assert.deepEqual(
     contents.sort(),
-    ['editor.js', 'index.html', 'studio/template.json', ...assets].sort(),
+    ['brand.png', 'editor.js', 'index.html', 'studio/template.json', ...assets].sort(),
+  );
+  assert(
+    publicContent('examples/showcase/brand/logo.png', fs.readFileSync(join(site, 'brand.png'))),
   );
   assert(publicPath('.github/workflows/pages.yml'));
   assert(!publicPath('.github/workflows/other.yml'));
@@ -353,6 +356,10 @@ test('Pages 只发布公开案例，所有媒体在仓库子目录内，时间�
   for (let i = 0; i < 150 && !w.document.querySelector('.resultRow'); i++)
     await new Promise((r) => setTimeout(r, 10));
   assert.equal(w.document.querySelectorAll('.resultRow').length, 6);
+  assert.equal(
+    w.document.querySelector('header .logo img')?.src,
+    'https://sestid.github.io/Sestid-X/brand.png',
+  );
   assert(!w.document.querySelector('.modeSwitch'));
   assert.match(w.document.querySelector('.resultActions').textContent, /体验剪辑/);
   assert.equal(

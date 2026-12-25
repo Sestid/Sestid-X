@@ -105,6 +105,7 @@ function inspect(name: string, code: string, resolve: (spec: string) => void) {
         ![
           "'sound/'+mix.musicTrack+'.mp3'",
           "width>height?'brand/end-16x9.mp4':'brand/end-9x16.mp4'",
+          "width>height?'brand/signoff-16x9.mp4':'brand/signoff-9x16.mp4'",
           "'article/'+a.id+(a.kind==='image'?'.jpg':'.mp4')",
         ].includes(expr)
       )

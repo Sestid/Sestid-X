@@ -277,6 +277,14 @@ export function Shot({ p, n }: { p: Style; n: number }) {
   const item = film.timeline[n],
     holding = item.id === 'SestidSignoff',
     t = holding ? 1 : Math.min(1, frame / Math.max(1, item.frames - 1));
+  if (holding && (item as {fixedSignoff?: boolean}).fixedSignoff)
+    return (
+      <Video
+        muted
+        src={staticFile(width > height ? 'brand/signoff-16x9.mp4' : 'brand/signoff-9x16.mp4')}
+        style={{ width: '100%', height: '100%' }}
+      />
+    );
   const show = holding ? 1 : interpolate(frame, [0, 12], [0, 1], { extrapolateRight: 'clamp' });
   const props = p as Style & Record<string, unknown>;
   const headline = String(props['heading_' + item.id] ?? item.headline ?? p.title);

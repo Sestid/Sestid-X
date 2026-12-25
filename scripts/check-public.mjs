@@ -80,7 +80,7 @@ export function managedPaths(data) {
       throw Error('无效的发布编号');
     for (const [name, sha] of Object.entries(entry.hashes)) {
       if (
-        !/^(?:(?:project|animation)\.json|(?:voice|effects)\.flac|[a-z]+-\d+\.mp3|logo\.png|(?:end-(?:16x9|9x16)|portrait|landscape)\.mp4|M\d+\.(?:mp4|jpg)|(?:9x16|3x4|16x9)-[AB]\.jpg)$/.test(
+        !/^(?:(?:project|animation)\.json|(?:voice|effects)\.flac|[a-z]+-\d+\.mp3|logo\.png|(?:(?:end|signoff)-(?:16x9|9x16)|portrait|landscape)\.mp4|M\d+\.(?:mp4|jpg)|(?:9x16|3x4|16x9)-[AB]\.jpg)$/.test(
           name,
         ) ||
         !/^[a-f0-9]{64}$/.test(sha)

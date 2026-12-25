@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { buildDashboard, refreshDashboard } from './dashboard.ts';
 import { profile, resolveVoice } from './profile.ts';
+import { loadSignoff, signoffDir } from './fixed-signoff.ts';
 import { brandAssets } from './brand.ts';
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
@@ -101,6 +102,7 @@ async function run() {
         media: profile.media,
         personalVoiceConfigured: Boolean(profile.personalVoice),
         outroFrames: brandAssets().frames,
+        fixedSignoffFrames: signoffDir() ? loadSignoff(signoffDir()!).frames : 0,
       },
       ffmpeg: info('ffmpeg', ['-version']),
       ffprobe: info('ffprobe', ['-version']),

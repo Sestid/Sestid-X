@@ -32,6 +32,7 @@ export function studioMedia(m: Example) {
     'brand/logo.png',
     'brand/end-16x9.mp4',
     'brand/end-9x16.mp4',
+    ...(m.shots.at(-1)?.fixedSignoff ? ['brand/signoff-16x9.mp4', 'brand/signoff-9x16.mp4'] : []),
     'mix.wav',
     'sound/effects.wav',
     ...m.tracks.map((t) => 'sound/' + t + '.mp3'),

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { brandAssets, narrationSeconds, withOutro } from './brand.ts';
-import { openingEndMs } from './signoff.ts';
+import { loadSignoff, signoffDir } from './fixed-signoff.ts';
+import { openingEndMs, signoffId } from './signoff.ts';
 
 import {
   base,
@@ -418,6 +419,18 @@ export async function resume(
   const recordingDigest = recordingHash(work),
     recorded = recordingDigest !== null;
   if (recorded) checkDubbing(recordings, p.lines);
+  const lastLine = p.lines.at(-1)!;
+  const hostDir =
+    !recorded && req.mode === 'rewrite' && p.summaryId && lastLine.id === signoffId
+      ? signoffDir(snap ? project : undefined)
+      : undefined;
+  const fixedSignoff = hostDir ? loadSignoff(hostDir) : undefined;
+  if (fixedSignoff) {
+    lastLine.headline = '品牌口播';
+    lastLine.detail = '横竖屏固定镜头';
+    lastLine.visual = '固定品牌口播视频，按画幅切换，口播结束后转入原声片尾';
+    brand.files.push(...fixedSignoff.files);
+  }
   const voice = voicePolicy(recorded, req.voice);
   const localQwen = !recorded && qwenVoice(req.voice);
   const custom = localQwen ? cloneName(req.voice) : undefined;
@@ -439,7 +452,7 @@ export async function resume(
           custom ? cloneVersion(custom) : req.qwenInstruction || direction,
           ...(req.emotionVoices
             ? [
-                planSpeech('', '', p.lines, {
+                planSpeech('', '', fixedSignoff ? p.lines.slice(0, -1) : p.lines, {
                   voice: req.voice,
                   seed: req.qwenSeed,
                   emotionVoices: req.emotionVoices,
@@ -517,6 +530,7 @@ export async function resume(
       summaryId: p.summaryId,
       rate: req.rate,
       fixedSec: speechSec,
+      fixedSignoff,
       recordings: recorded ? join(d, '00-input/recordings') : undefined,
     });
   }
@@ -591,6 +605,9 @@ export async function resume(
       managed ? { dir: join(work, 'media'), assets } : undefined,
       hasSound ? designSound(p, audio, req.sound) : undefined,
     );
+    for (const file of fixedSignoff?.files ?? [])
+      if (digest(join(frozen, file.path)) !== file.digest)
+        throw Error('生成期间品牌口播素材发生变化');
     for (const a of assets)
       if (digest(join(frozen, 'public/article', assetName(a))) !== a.digest)
         throw Error('生成期间素材发生变化');

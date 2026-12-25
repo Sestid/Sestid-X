@@ -70,6 +70,7 @@ export function sanitize(
     throw Error('请使用带品牌片尾的完整工程');
   const shots = m.shots.map((s: any) => ({
     id: identifier(s.id),
+    fixedSignoff: s.id === 'SestidSignoff' && s.fixedSignoff === true ? true : undefined,
     text: plain(s.text),
     headline: plain(s.headline),
     detail: plain(s.detail),
@@ -261,6 +262,8 @@ export function prepare(job: string, folder: string) {
   }
   picture(pub('brand/logo.png'), 'logo.png');
   for (const f of ['end-16x9.mp4', 'end-9x16.mp4']) video(pub('brand/' + f), f);
+  if (project.shots.at(-1)?.fixedSignoff)
+    for (const f of ['signoff-16x9.mp4', 'signoff-9x16.mp4']) video(pub('brand/' + f), f, true);
   for (const a of project.media) {
     const f = a.id + (a.kind === 'video' ? '.mp4' : '.jpg');
     if (a.kind === 'video') video(pub('article/' + f), f, true);

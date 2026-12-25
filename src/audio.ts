@@ -1,3 +1,6 @@
+import type { FixedSignoff } from './fixed-signoff.ts';
+import { signoffId, signoffSpeech, signoffText } from './signoff.ts';
+import { narrationSeconds } from './brand.ts';
 import type { Emotion, EmotionVoices } from './emotions.ts';
 import { subtitles } from './subtitles.ts';
 import fs from 'node:fs';
@@ -17,7 +20,7 @@ export type Line = {
   claimIds: string[];
   locked?: boolean;
 };
-export type Shot = Line & { from: number; frames: number };
+export type Shot = Line & { from: number; frames: number; fixedSignoff?: boolean };
 export function voicePolicy(recorded: boolean, voice = 'Tingting') {
   if (!recorded && qwenVoice(voice))
     return {
@@ -49,7 +52,81 @@ export function buildVoice(
     instruct?: string;
     emotionVoices?: EmotionVoices;
     summaryId?: string;
+    fixedSignoff?: FixedSignoff;
   } = {},
+) {
+  const { fixedSignoff: clip, ...speech } = opts;
+  if (!clip) return synthesize(dir, cache, lines, speech);
+  const tail = lines.at(-1);
+  if (
+    !tail ||
+    tail.id !== signoffId ||
+    tail.text !== signoffText ||
+    tail.speak !== signoffSpeech ||
+    lines.length < 2 ||
+    lines.slice(0, -1).some((l) => l.id === signoffId)
+  )
+    throw Error('固定口播须为唯一的末镜');
+  const main = synthesize(dir, cache, lines.slice(0, -1), {
+    ...speech,
+    fixedSec: narrationSeconds(speech.fixedSec, clip.frames),
+  });
+  const from = main.totalFrames,
+    offset = Math.round((from * 1000) / 30);
+  const shift = <T extends { startMs: number; endMs: number }>(cue: T) => ({
+    ...cue,
+    startMs: cue.startMs + offset,
+    endMs: cue.endMs + offset,
+  });
+  const captions = [...main.captions, ...clip.captions.map(shift)];
+  // Decode only the approved dub. Keep it on the editable voice bus, never under the end sting.
+  const pcm = ff([
+    '-i',
+    clip.video,
+    '-map',
+    '0:a:0',
+    '-ar',
+    '48000',
+    '-ac',
+    '1',
+    '-f',
+    's16le',
+    '-',
+  ]);
+  if (pcm.length < clip.frames * 3200) throw Error('固定口播音轨不完整');
+  for (const name of ['voice.wav', 'mix.wav']) {
+    const path = join(dir, name);
+    const body = ff(['-i', path, '-f', 's16le', '-']);
+    const full = Buffer.alloc((from + clip.frames) * 3200);
+    body.copy(full, 0, 0, from * 3200);
+    pcm.copy(full, from * 3200, 0, clip.frames * 3200);
+    ff(['-f', 's16le', '-ar', '48000', '-ac', '1', '-i', '-', '-c:a', 'pcm_s16le', path], full);
+  }
+  const words = join(dir, 'words.json');
+  if (exists(words)) write(words, [...json(words), ...clip.words.map(shift)]);
+  const receipts = join(dir, 'receipts.json');
+  write(receipts, [
+    ...json(receipts),
+    {
+      id: tail.id,
+      voice: 'fixed-signoff',
+      digest: digest(clip.video),
+      samples: clip.frames * 1600,
+      sampleRate: 48000,
+      cost: 0,
+    },
+  ]);
+  write(join(dir, 'alignment.json'), captions);
+  write(join(dir, 'captions.srt'), subtitles(captions));
+  const shot: Shot = { ...tail, from, frames: clip.frames, fixedSignoff: true };
+  return { timeline: [...main.timeline, shot], totalFrames: from + clip.frames, captions };
+}
+
+function synthesize(
+  dir: string,
+  cache: string,
+  lines: Line[],
+  opts: NonNullable<Parameters<typeof buildVoice>[3]>,
 ) {
   const { voice = 'Tingting', rate = 205 } = opts;
   if (!opts.recordings && qwenVoice(voice)) {

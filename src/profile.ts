@@ -6,6 +6,7 @@ const short = z.string().trim().min(1).max(16);
 const schema = z
   .object({
     media: z.enum(['standard', 'personal']).default('standard'),
+    fixedSignoff: z.boolean().optional(),
     personalVoice: z.string().refine(isCloneId).optional(),
     brand: short.default('SESTID X'),
     color: z

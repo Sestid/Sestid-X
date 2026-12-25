@@ -102,6 +102,7 @@ export function model(id: string) {
     duck: (film.sound?.duck ?? []) as number[],
     effects,
     shots: film.timeline as {
+      fixedSignoff?: boolean;
       id: string;
       from: number;
       frames: number;
